@@ -1,0 +1,632 @@
+{
+  "indoorPlants": [
+    {
+      "name": "Money Plant",
+      "varieties": [
+        "Golden Pothos",
+        "Marble Queen Pothos",
+        "Neon Pothos",
+        "Jade Pothos"
+      ]
+    },
+    {
+      "name": "Snake Plant",
+      "varieties": [
+        "Sansevieria Trifasciata",
+        "Cylindrical Snake Plant",
+        "Black Gold Snake Plant",
+        "Moonshine Snake Plant"
+      ]
+    },
+    {
+      "name": "Spider Plant",
+      "varieties": [
+        "Variegated Spider Plant",
+        "Bonnie Spider Plant",
+        "Ocean Spider Plant"
+      ]
+    },
+    {
+      "name": "Peace Lily",
+      "varieties": [
+        "Spathiphyllum Sensation",
+        "Domino Peace Lily",
+        "Mauna Loa Peace Lily"
+      ]
+    },
+    {
+      "name": "Aloe Vera",
+      "varieties": [
+        "Aloe Barbadensis",
+        "Tiger Aloe",
+        "Aloe Aristata"
+      ]
+    },
+    {
+      "name": "Jade Plant",
+      "varieties": [
+        "Crassula Ovata",
+        "Gollum Jade",
+        "Hobbit Jade"
+      ]
+    },
+    {
+      "name": "Rubber Plant",
+      "varieties": [
+        "Burgundy Rubber Plant",
+        "Tineke Rubber Plant",
+        "Ruby Rubber Plant"
+      ]
+    },
+    {
+      "name": "Fiddle Leaf Fig",
+      "varieties": [
+        "Standard Fiddle Leaf Fig",
+        "Bambino Fiddle Leaf Fig"
+      ]
+    },
+    {
+      "name": "Monstera",
+      "varieties": [
+        "Monstera Deliciosa",
+        "Monstera Adansonii",
+        "Monstera Obliqua"
+      ]
+    },
+    {
+      "name": "ZZ Plant",
+      "varieties": [
+        "Zamioculcas Zamiifolia",
+        "Raven ZZ Plant",
+        "Variegated ZZ Plant"
+      ]
+    },
+    {
+      "name": "Chinese Evergreen",
+      "varieties": [
+        "Aglaonema Silver Bay",
+        "Aglaonema Red Siam",
+        "Aglaonema Maria"
+      ]
+    },
+    {
+      "name": "Dracaena",
+      "varieties": [
+        "Dracaena Marginata",
+        "Dracaena Fragrans",
+        "Dracaena Compacta"
+      ]
+    },
+    {
+      "name": "Lucky Bamboo",
+      "varieties": [
+        "Straight Lucky Bamboo",
+        "Spiral Lucky Bamboo",
+        "Braided Lucky Bamboo"
+      ]
+    },
+    {
+      "name": "Areca Palm",
+      "varieties": [
+        "Golden Cane Palm",
+        "Butterfly Palm"
+      ]
+    },
+    {
+      "name": "Boston Fern",
+      "varieties": [
+        "Classic Boston Fern",
+        "Dallas Fern",
+        "Fluffy Ruffles Fern"
+      ]
+    },
+    {
+      "name": "English Ivy",
+      "varieties": [
+        "Hedera Helix",
+        "Glacier Ivy",
+        "Needlepoint Ivy"
+      ]
+    },
+    {
+      "name": "Philodendron",
+      "varieties": [
+        "Heartleaf Philodendron",
+        "Brasil Philodendron",
+        "Xanadu Philodendron"
+      ]
+    },
+    {
+      "name": "Anthurium",
+      "varieties": [
+        "Red Anthurium",
+        "Pink Anthurium",
+        "White Anthurium"
+      ]
+    },
+    {
+      "name": "Syngonium",
+      "varieties": [
+        "Pink Syngonium",
+        "White Butterfly",
+        "Green Arrowhead Plant"
+      ]
+    },
+    {
+      "name": "Calathea",
+      "varieties": [
+        "Calathea Orbifolia",
+        "Calathea Medallion",
+        "Rattlesnake Plant"
+      ]
+    },
+    {
+      "name": "Croton",
+      "varieties": [
+        "Petra Croton",
+        "Mammy Croton",
+        "Gold Dust Croton"
+      ]
+    },
+    {
+      "name": "Dieffenbachia",
+      "varieties": [
+        "Dumb Cane",
+        "Tropic Snow",
+        "Camille Dieffenbachia"
+      ]
+    },
+    {
+      "name": "Prayer Plant",
+      "varieties": [
+        "Red Prayer Plant",
+        "Green Prayer Plant",
+        "Lemon Lime Prayer Plant"
+      ]
+    },
+    {
+      "name": "Peperomia",
+      "varieties": [
+        "Watermelon Peperomia",
+        "Raindrop Peperomia",
+        "Ripple Peperomia"
+      ]
+    },
+    {
+      "name": "Begonia",
+      "varieties": [
+        "Rex Begonia",
+        "Angel Wing Begonia",
+        "Wax Begonia"
+      ]
+    },
+    {
+      "name": "Christmas Cactus",
+      "varieties": [
+        "Red Christmas Cactus",
+        "Pink Christmas Cactus",
+        "White Christmas Cactus"
+      ]
+    },
+    {
+      "name": "Orchid",
+      "varieties": [
+        "Phalaenopsis Orchid",
+        "Dendrobium Orchid",
+        "Cattleya Orchid"
+      ]
+    },
+    {
+      "name": "African Violet",
+      "varieties": [
+        "Purple African Violet",
+        "Pink African Violet",
+        "White African Violet"
+      ]
+    }
+  ],
+  
+  "outdoorPlants": [
+    {
+      "name": "Rose Plant",
+      "varieties": [
+        "Hybrid Tea Rose",
+        "Floribunda Rose",
+        "Climbing Rose",
+        "Miniature Rose"
+      ]
+    },
+    {
+      "name": "Hibiscus Plant",
+      "varieties": [
+        "Red Hibiscus",
+        "Pink Hibiscus",
+        "Yellow Hibiscus",
+        "Orange Hibiscus"
+      ]
+    },
+    {
+      "name": "Jasmine Plant",
+      "varieties": [
+        "Arabian Jasmine (Mogra)",
+        "Star Jasmine",
+        "Night Blooming Jasmine"
+      ]
+    },
+    {
+      "name": "Bougainvillea",
+      "varieties": [
+        "Purple Bougainvillea",
+        "Pink Bougainvillea",
+        "Orange Bougainvillea",
+        "White Bougainvillea"
+      ]
+    },
+    {
+      "name": "Ixora",
+      "varieties": [
+        "Red Ixora",
+        "Yellow Ixora",
+        "Orange Ixora",
+        "Pink Ixora"
+      ]
+    },
+    {
+      "name": "Adenium",
+      "varieties": [
+        "Desert Rose Red",
+        "Desert Rose Pink",
+        "Desert Rose White"
+      ]
+    },
+    {
+      "name": "Plumeria",
+      "varieties": [
+        "White Frangipani",
+        "Pink Frangipani",
+        "Yellow Frangipani"
+      ]
+    },
+    {
+      "name": "Gardenia",
+      "varieties": [
+        "Cape Jasmine",
+        "August Beauty Gardenia"
+      ]
+    },
+    {
+      "name": "Duranta",
+      "varieties": [
+        "Golden Duranta",
+        "Variegated Duranta",
+        "Green Duranta"
+      ]
+    },
+    {
+      "name": "Tecoma",
+      "varieties": [
+        "Yellow Bells",
+        "Orange Jubilee"
+      ]
+    },
+    {
+      "name": "Clerodendrum",
+      "varieties": [
+        "Bleeding Heart Vine",
+        "Pagoda Flower"
+      ]
+    },
+    {
+      "name": "Jatropha",
+      "varieties": [
+        "Red Jatropha",
+        "Coral Plant"
+      ]
+    },
+    {
+      "name": "Crepe Myrtle",
+      "varieties": [
+        "Pink Crepe Myrtle",
+        "Purple Crepe Myrtle",
+        "White Crepe Myrtle"
+      ]
+    },
+    {
+      "name": "Lantana",
+      "varieties": [
+        "Multicolor Lantana",
+        "Yellow Lantana",
+        "Orange Lantana"
+      ]
+    },
+    {
+      "name": "Marigold Plant",
+      "varieties": [
+        "African Marigold",
+        "French Marigold",
+        "Signet Marigold"
+      ]
+    },
+    {
+      "name": "Petunia Plant",
+      "varieties": [
+        "Grandiflora Petunia",
+        "Wave Petunia",
+        "Multiflora Petunia"
+      ]
+    },
+    {
+      "name": "Sunflower Plant",
+      "varieties": [
+        "Giant Sunflower",
+        "Dwarf Sunflower",
+        "Multi-Head Sunflower"
+      ]
+    },
+    {
+      "name": "Zinnia Plant",
+      "varieties": [
+        "Giant Zinnia",
+        "Dwarf Zinnia",
+        "Cactus Zinnia"
+      ]
+    },
+    {
+      "name": "Dahlia Plant",
+      "varieties": [
+        "Dinner Plate Dahlia",
+        "Pompon Dahlia",
+        "Cactus Dahlia"
+      ]
+    }
+  ],
+  
+  "fruitPlants": [
+    {
+      "name": "Mango Sapling",
+      "varieties": [
+        "Alphonso Mango",
+        "Kesar Mango",
+        "Dasheri Mango",
+        "Langra Mango",
+        "Totapuri Mango"
+      ]
+    },
+    {
+      "name": "Citrus Plant",
+      "varieties": [
+        "Lemon Plant",
+        "Lime Plant",
+        "Orange Plant",
+        "Sweet Lime Plant"
+      ]
+    },
+    {
+      "name": "Guava Plant",
+      "varieties": [
+        "Pink Guava",
+        "White Guava",
+        "Apple Guava",
+        "Thai Guava"
+      ]
+    },
+    {
+      "name": "Pomegranate Plant",
+      "varieties": [
+        "Bhagwa Pomegranate",
+        "Arakta Pomegranate",
+        "Ruby Pomegranate"
+      ]
+    },
+    {
+      "name": "Papaya Plant",
+      "varieties": [
+        "Red Lady Papaya",
+        "Hawaiian Papaya",
+        "Solo Papaya"
+      ]
+    },
+    {
+      "name": "Banana Plant",
+      "varieties": [
+        "Robusta Banana",
+        "Dwarf Cavendish",
+        "Red Banana",
+        "Nendran Banana"
+      ]
+    },
+    {
+      "name": "Chikoo Plant",
+      "varieties": [
+        "Cricket Ball Chikoo",
+        "Kalipatti Chikoo"
+      ]
+    },
+    {
+      "name": "Custard Apple Plant",
+      "varieties": [
+        "African Pride",
+        "Balanagar Custard Apple"
+      ]
+    },
+    {
+      "name": "Jamun Plant",
+      "varieties": [
+        "Black Plum",
+        "Rajasthan Jamun"
+      ]
+    },
+    {
+      "name": "Amla Plant",
+      "varieties": [
+        "NA-7 Amla",
+        "Banarasi Amla",
+        "Krishna Amla"
+      ]
+    },
+    {
+      "name": "Ber Plant",
+      "varieties": [
+        "Gola Ber",
+        "Seb Ber",
+        "Umran Ber"
+      ]
+    },
+    {
+      "name": "Fig Plant",
+      "varieties": [
+        "Black Mission Fig",
+        "Brown Turkey Fig",
+        "Kadota Fig"
+      ]
+    },
+    {
+      "name": "Grape Vine",
+      "varieties": [
+        "Thompson Seedless",
+        "Black Grapes",
+        "Red Grapes"
+      ]
+    },
+    {
+      "name": "Strawberry Plant",
+      "varieties": [
+        "Chandler Strawberry",
+        "Sweet Charlie",
+        "Camarosa Strawberry"
+      ]
+    },
+    {
+      "name": "Dragon Fruit Plant",
+      "varieties": [
+        "White Dragon Fruit",
+        "Red Dragon Fruit",
+        "Yellow Dragon Fruit"
+      ]
+    },
+    {
+      "name": "Passion Fruit Plant",
+      "varieties": [
+        "Purple Passion Fruit",
+        "Yellow Passion Fruit"
+      ]
+    },
+    {
+      "name": "Mulberry Plant",
+      "varieties": [
+        "White Mulberry",
+        "Black Mulberry",
+        "Red Mulberry"
+      ]
+    },
+    {
+      "name": "Litchi Plant",
+      "varieties": [
+        "Shahi Litchi",
+        "China Litchi",
+        "Rose Scented Litchi"
+      ]
+    }
+  ],
+  
+  "medicinalPlants": [
+    {
+      "name": "Tulsi",
+      "varieties": [
+        "Krishna Tulsi",
+        "Rama Tulsi",
+        "Vana Tulsi"
+      ]
+    },
+    {
+      "name": "Neem Plant",
+      "varieties": [
+        "Azadirachta Indica"
+      ]
+    },
+    {
+      "name": "Aloe Vera",
+      "varieties": [
+        "Aloe Barbadensis Miller"
+      ]
+    },
+    {
+      "name": "Mint Plant",
+      "varieties": [
+        "Peppermint",
+        "Spearmint",
+        "Pudina"
+      ]
+    },
+    {
+      "name": "Lemongrass",
+      "varieties": [
+        "East Indian Lemongrass",
+        "West Indian Lemongrass"
+      ]
+    },
+    {
+      "name": "Ashwagandha",
+      "varieties": [
+        "Withania Somnifera"
+      ]
+    },
+    {
+      "name": "Brahmi",
+      "varieties": [
+        "Bacopa Monnieri"
+      ]
+    },
+    {
+      "name": "Giloy",
+      "varieties": [
+        "Tinospora Cordifolia"
+      ]
+    },
+    {
+      "name": "Stevia",
+      "varieties": [
+        "Stevia Rebaudiana"
+      ]
+    },
+    {
+      "name": "Curry Leaf Plant",
+      "varieties": [
+        "Murraya Koenigii"
+      ]
+    },
+    {
+      "name": "Insulin Plant",
+      "varieties": [
+        "Costus Igneus"
+      ]
+    },
+    {
+      "name": "Moringa Plant",
+      "varieties": [
+        "Drumstick Tree",
+        "PKM-1 Moringa"
+      ]
+    },
+    {
+      "name": "Ajwain Plant",
+      "varieties": [
+        "Trachyspermum Ammi"
+      ]
+    },
+    {
+      "name": "Methi Plant",
+      "varieties": [
+        "Fenugreek",
+        "Kasuri Methi"
+      ]
+    },
+    {
+      "name": "Dhaniya Plant",
+      "varieties": [
+        "Coriander",
+        "Slow Bolt Coriander"
+      ]
+    }
+  ]
+}

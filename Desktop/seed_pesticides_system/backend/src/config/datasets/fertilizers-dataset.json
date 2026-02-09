@@ -1,0 +1,302 @@
+{
+  "npkFertilizers": [
+    {
+      "name": "Urea",
+      "varieties": [
+        "Urea (46-0-0)",
+        "Neem Coated Urea (46-0-0)"
+      ]
+    },
+    {
+      "name": "DAP (Di-Ammonium Phosphate)",
+      "varieties": [
+        "DAP (18-46-0)"
+      ]
+    },
+    {
+      "name": "SSP (Single Super Phosphate)",
+      "varieties": [
+        "SSP (16% P2O5)"
+      ]
+    },
+    {
+      "name": "MOP (Muriate of Potash)",
+      "varieties": [
+        "MOP (60% K2O)"
+      ]
+    },
+    {
+      "name": "NPK 10-26-26",
+      "varieties": [
+        "NPK 10-26-26"
+      ]
+    },
+    {
+      "name": "NPK 12-32-16",
+      "varieties": [
+        "NPK 12-32-16"
+      ]
+    },
+    {
+      "name": "NPK 17-17-17",
+      "varieties": [
+        "NPK 17-17-17"
+      ]
+    },
+    {
+      "name": "NPK 19-19-19",
+      "varieties": [
+        "NPK 19-19-19"
+      ]
+    },
+    {
+      "name": "NPK 20-20-0",
+      "varieties": [
+        "NPK 20-20-0"
+      ]
+    },
+    {
+      "name": "NPK 14-35-14",
+      "varieties": [
+        "NPK 14-35-14"
+      ]
+    },
+    {
+      "name": "Ammonium Sulphate",
+      "varieties": [
+        "Ammonium Sulphate (20-0-0)",
+        "Ammonium Sulphate (21% N)"
+      ]
+    },
+    {
+      "name": "Calcium Ammonium Nitrate",
+      "varieties": [
+        "Calcium Ammonium Nitrate (25% N)"
+      ]
+    },
+    {
+      "name": "Potassium Nitrate",
+      "varieties": [
+        "Potassium Nitrate (13-0-45)"
+      ]
+    },
+    {
+      "name": "Calcium Nitrate",
+      "varieties": [
+        "Calcium Nitrate (15.5% N)"
+      ]
+    }
+  ],
+  
+  "micronutrientFertilizers": [
+    {
+      "name": "Zinc Sulphate",
+      "varieties": [
+        "Zinc Sulphate Heptahydrate (21% Zn)",
+        "Zinc Sulphate Monohydrate (33% Zn)"
+      ]
+    },
+    {
+      "name": "Ferrous Sulphate",
+      "varieties": [
+        "Ferrous Sulphate Heptahydrate (19% Fe)",
+        "Ferrous Sulphate Monohydrate (30% Fe)"
+      ]
+    },
+    {
+      "name": "Manganese Sulphate",
+      "varieties": [
+        "Manganese Sulphate (30.5% Mn)"
+      ]
+    },
+    {
+      "name": "Copper Sulphate",
+      "varieties": [
+        "Copper Sulphate Pentahydrate (24.5% Cu)"
+      ]
+    },
+    {
+      "name": "Borax",
+      "varieties": [
+        "Borax (10.5% B)",
+        "Boric Acid (17% B)"
+      ]
+    },
+    {
+      "name": "Magnesium Sulphate",
+      "varieties": [
+        "Magnesium Sulphate (9.6% Mg)"
+      ]
+    },
+    {
+      "name": "Multi-Micronutrient Mixture",
+      "varieties": [
+        "Multi-Micronutrient Mix (Zn, Fe, Mn, Cu, B)"
+      ]
+    }
+  ],
+  
+  "organicFertilizers": [
+    {
+      "name": "Vermicompost",
+      "varieties": [
+        "Organic Vermicompost"
+      ]
+    },
+    {
+      "name": "Cow Dung Manure",
+      "varieties": [
+        "Dried Cow Dung Manure",
+        "Composted Cow Dung"
+      ]
+    },
+    {
+      "name": "Poultry Manure",
+      "varieties": [
+        "Composted Poultry Manure"
+      ]
+    },
+    {
+      "name": "Neem Cake",
+      "varieties": [
+        "Neem Cake Powder",
+        "Neem Cake Granules"
+      ]
+    },
+    {
+      "name": "Bone Meal",
+      "varieties": [
+        "Steamed Bone Meal",
+        "Raw Bone Meal"
+      ]
+    },
+    {
+      "name": "Blood Meal",
+      "varieties": [
+        "Dried Blood Meal"
+      ]
+    },
+    {
+      "name": "Fish Emulsion",
+      "varieties": [
+        "Fish Emulsion Liquid Fertilizer"
+      ]
+    },
+    {
+      "name": "Seaweed Extract",
+      "varieties": [
+        "Seaweed Liquid Extract",
+        "Seaweed Powder"
+      ]
+    },
+    {
+      "name": "Green Manure",
+      "varieties": [
+        "Dhaincha Green Manure",
+        "Sunhemp Green Manure"
+      ]
+    },
+    {
+      "name": "Compost",
+      "varieties": [
+        "Garden Compost",
+        "Municipal Compost"
+      ]
+    }
+  ],
+  
+  "bioFertilizers": [
+    {
+      "name": "Rhizobium",
+      "varieties": [
+        "Rhizobium for Pulses",
+        "Rhizobium for Groundnut",
+        "Rhizobium for Soybean"
+      ]
+    },
+    {
+      "name": "Azotobacter",
+      "varieties": [
+        "Azotobacter chroococcum"
+      ]
+    },
+    {
+      "name": "Azospirillum",
+      "varieties": [
+        "Azospirillum for Cereals",
+        "Azospirillum for Millets"
+      ]
+    },
+    {
+      "name": "PSB (Phosphate Solubilizing Bacteria)",
+      "varieties": [
+        "Bacillus megaterium (PSB)",
+        "Pseudomonas striata (PSB)"
+      ]
+    },
+    {
+      "name": "KSB (Potassium Solubilizing Bacteria)",
+      "varieties": [
+        "Frateuria aurantia (KSB)"
+      ]
+    },
+    {
+      "name": "Mycorrhiza",
+      "varieties": [
+        "VAM (Vesicular Arbuscular Mycorrhiza)",
+        "Ectomycorrhiza"
+      ]
+    },
+    {
+      "name": "Acetobacter",
+      "varieties": [
+        "Acetobacter diazotrophicus"
+      ]
+    },
+    {
+      "name": "Blue Green Algae",
+      "varieties": [
+        "BGA (Blue Green Algae) for Rice"
+      ]
+    }
+  ],
+  
+  "waterSolubleFertilizers": [
+    {
+      "name": "NPK 19-19-19 (Water Soluble)",
+      "varieties": [
+        "NPK 19-19-19 (All Purpose)"
+      ]
+    },
+    {
+      "name": "NPK 13-40-13 (Water Soluble)",
+      "varieties": [
+        "NPK 13-40-13 (High Phosphorus)"
+      ]
+    },
+    {
+      "name": "Calcium Nitrate (Water Soluble)",
+      "varieties": [
+        "Calcium Nitrate (15.5-0-0)"
+      ]
+    },
+    {
+      "name": "Potassium Nitrate (Water Soluble)",
+      "varieties": [
+        "Potassium Nitrate (13-0-45)"
+      ]
+    },
+    {
+      "name": "Mono Ammonium Phosphate",
+      "varieties": [
+        "MAP (12-61-0)"
+      ]
+    },
+    {
+      "name": "Mono Potassium Phosphate",
+      "varieties": [
+        "MKP (0-52-34)"
+      ]
+    }
+  ]
+}
