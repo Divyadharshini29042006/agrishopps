@@ -12,6 +12,7 @@ import useToast from '../../hooks/useToast';
 import api from '../../services/api';
 import ProductCard from '../../components/ProductCard';
 import BulkOrderModal from '../../components/BulkOrderModal';
+import Skeleton from '../../components/Skeleton';
 
 const ProductDetails = () => {
   const { id } = useParams();
@@ -66,117 +67,25 @@ const ProductDetails = () => {
   const fetchProductDetails = async () => {
     try {
       setLoading(true);
-      const response = await api.get(`/products/${id}`);
-      const productData = response.data.data;
+      // ✅ NEW: Use aggregated endpoint to get everything in one call
+      const response = await api.get(`/products/${id}/details`);
+      const { product: productData, otherSellers, similarProducts: similar } = response.data.data;
+
       setProduct(productData);
+      setSimilarProducts(similar.filter(p => p._id !== id));
 
-      // ✅ Set default variant
-      if (productData.variants && productData.variants.length > 0) {
-        const defaultVar = productData.variants.find(v => v.isDefault) || productData.variants[0];
-        setSelectedVariant(defaultVar);
-      }
-
-      // ✅ Fetch seller options (suppliers + retailers with same product type)
-      if (productData.category?.type?._id || productData.category?.variety?._id || productData.category?.main?._id) {
-        await fetchSellerOptions(productData);
-      } else {
-        // No variety, only this seller
-        const sellerOption = {
-          seller: productData.seller,
-          product: productData,
-          role: productData.seller.role,
-          pricing: productData.pricing,
-          variants: productData.variants || [],
-          stock: productData.stock
-        };
-        setAllSellers([sellerOption]);
-        setSelectedSeller(productData.seller._id);
-      }
-
-      // Fetch similar products
-      if (productData.category?.main) {
-        const similarResponse = await api.get('/products', {
-          params: {
-            mainCategory: productData.category.main._id,
-            limit: 6,
-          },
-        });
-        setSimilarProducts(
-          similarResponse.data.data?.filter(p => p._id !== id) || []
-        );
-      }
-    } catch (error) {
-      console.error('Error fetching product:', error);
-      showError('Failed to load product details');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ✅ Fetch all sellers offering similar products (by product type for broader matching)
-  const fetchSellerOptions = async (productData) => {
-    try {
-      // Try to match by product type first (broader matching for bulk orders)
-      const matchParam = productData.category?.type?._id
-        ? { type: productData.category.type._id }
-        : productData.category?.variety?._id
-          ? { variety: productData.category.variety._id }
-          : { mainCategory: productData.category?.main?._id };
-
-      console.log('🔍 Fetching seller options with params:', matchParam);
-      console.log('📦 Product category structure:', productData.category);
-
-      const response = await api.get('/products', {
-        params: {
-          ...matchParam,
-          approvalStatus: 'approved',
-          isActive: true,
-        }
-      });
-
-      const products = response.data.data || [];
-      console.log(`✅ Found ${products.length} products from API`);
-
-      const options = products.map(p => ({
+      // ✅ Process seller options
+      const sellerOptions = (otherSellers || []).map(p => ({
         seller: p.seller,
         product: p,
         role: p.seller.role,
         pricing: p.pricing,
         variants: p.variants || [],
-        stock: p.stock,
+        stock: p.stock
       }));
 
-      // Remove duplicates by seller ID
-      const uniqueOptions = options.filter((option, index, self) =>
-        index === self.findIndex(o => o.seller._id === option.seller._id)
-      );
-
-      console.log(`👥 Found ${uniqueOptions.length} unique sellers`);
-      console.log('Seller roles:', uniqueOptions.map(o => `${o.seller.businessDetails?.businessName || o.seller.name} (${o.role})`));
-
-      // Sort: Suppliers with stock first, then by role
-      uniqueOptions.sort((a, b) => {
-        // Prioritize suppliers with stock
-        if (a.role === 'supplier' && a.stock > 0 && (b.role !== 'supplier' || b.stock === 0)) return -1;
-        if (b.role === 'supplier' && b.stock > 0 && (a.role !== 'supplier' || a.stock === 0)) return 1;
-        // Then sort by role
-        if (a.role === 'supplier' && b.role !== 'supplier') return -1;
-        if (a.role !== 'supplier' && b.role === 'supplier') return 1;
-        return 0;
-      });
-
-      setAllSellers(uniqueOptions);
-
-      // Auto-select first retailer initially (for small orders)
-      const firstRetailer = uniqueOptions.find(o => o.role === 'retailer');
-      if (firstRetailer) {
-        setSelectedSeller(firstRetailer.seller._id);
-      } else if (uniqueOptions.length > 0) {
-        setSelectedSeller(uniqueOptions[0].seller._id);
-      }
-    } catch (error) {
-      console.error('❌ Error fetching seller options:', error);
-      const fallback = {
+      // Add main product's seller as an option
+      const mainSellerOption = {
         seller: productData.seller,
         product: productData,
         role: productData.seller.role,
@@ -184,10 +93,37 @@ const ProductDetails = () => {
         variants: productData.variants || [],
         stock: productData.stock
       };
-      setAllSellers([fallback]);
-      setSelectedSeller(productData.seller._id);
+
+      // Combine and remove duplicates by seller ID
+      const allOptions = [mainSellerOption, ...sellerOptions];
+      const uniqueOptions = allOptions.filter((option, index, self) =>
+        index === self.findIndex((t) => t.seller._id === option.seller._id)
+      );
+
+      setAllSellers(uniqueOptions);
+
+      // ✅ Set default variant
+      if (productData.variants && productData.variants.length > 0) {
+        const defaultVar = productData.variants.find(v => v.isDefault) || productData.variants[0];
+        setSelectedVariant(defaultVar);
+      } else {
+        setSelectedVariant(null);
+      }
+
+      // Auto-select seller based on initial state
+      if (uniqueOptions.length > 0) {
+        setSelectedSeller(productData.seller._id);
+      }
+
+    } catch (error) {
+      console.error('Error fetching product details:', error);
+      showError('Failed to load product details');
+    } finally {
+      setLoading(false);
     }
   };
+
+
 
   // ✅ Get currently selected seller's product
   const getSelectedSellerProduct = () => {
@@ -276,10 +212,60 @@ const ProductDetails = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading product...</p>
+      <div className="min-h-screen bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Breadcrumb Skeleton */}
+          <div className="flex items-center gap-2 mb-6">
+            <Skeleton width="60px" />
+            <span className="text-gray-300">›</span>
+            <Skeleton width="100px" />
+            <span className="text-gray-300">›</span>
+            <Skeleton width="150px" />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+            {/* Gallery Skeleton */}
+            <div className="space-y-4">
+              <Skeleton variant="rectangular" height="500px" className="rounded-xl" />
+              <div className="flex gap-4">
+                {[1, 2, 3, 4].map(i => (
+                  <Skeleton key={i} variant="rectangular" width="80px" height="80px" className="rounded-lg" />
+                ))}
+              </div>
+            </div>
+
+            {/* Info Skeleton */}
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-6">
+              <div className="space-y-4">
+                <Skeleton width="40%" height="1.5rem" />
+                <Skeleton width="80%" height="2.5rem" />
+                <div className="flex gap-4">
+                  <Skeleton width="120px" height="2rem" />
+                  <Skeleton width="80px" height="2rem" />
+                </div>
+              </div>
+              <Skeleton height="100px" className="rounded-xl" />
+              <div className="grid grid-cols-2 gap-4">
+                <Skeleton height="50px" />
+                <Skeleton height="50px" />
+              </div>
+              <Skeleton height="60px" className="rounded-xl" />
+            </div>
+          </div>
+
+          {/* Similar Products Skeleton */}
+          <div className="mt-12">
+            <Skeleton width="200px" height="2rem" className="mb-6" />
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {[1, 2, 3, 4, 5, 6].map(i => (
+                <div key={i} className="space-y-3">
+                  <Skeleton variant="rectangular" height="200px" className="rounded-xl" />
+                  <Skeleton width="80%" />
+                  <Skeleton width="60%" />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -339,6 +325,7 @@ const ProductDetails = () => {
                 src={product.images?.[selectedImage]?.url || '/placeholder-product.png'}
                 alt={product.name}
                 className="w-full h-full object-contain p-8"
+                loading="lazy"
               />
 
               {product.images?.length > 1 && (

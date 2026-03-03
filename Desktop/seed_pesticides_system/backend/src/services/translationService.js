@@ -166,6 +166,9 @@ export async function translateText(text, targetLanguage, sourceLanguage = 'en')
   }
 }
 
+// In-memory cache to prevent repeated API calls for the same text
+const translationCache = new Map();
+
 /**
  * Translate multiple texts in batch
  * @param {Array<string>} texts - Array of texts to translate
@@ -199,37 +202,45 @@ export async function translateBatch(texts, targetLanguage, sourceLanguage = 'en
       }));
     }
 
-    // Translate each text with delay to avoid rate limiting
-    const results = [];
-
-    for (let i = 0; i < texts.length; i++) {
-      const text = texts[i];
+    // Process translations in parallel with concurrency control
+    // We use a small delay between chunks if needed, but for now let's go parallel
+    const translationPromises = texts.map(async (text) => {
+      // Check in-memory cache first
+      const cacheKey = `${sourceLanguage}_${targetLanguage}_${text}`;
+      if (translationCache.has(cacheKey)) {
+        return {
+          originalText: text,
+          translatedText: translationCache.get(cacheKey),
+          sourceLanguage,
+          targetLanguage,
+          cached: true
+        };
+      }
 
       try {
         const result = await translateText(text, targetLanguage, sourceLanguage);
-        results.push({
+
+        // Save to in-memory cache
+        translationCache.set(cacheKey, result.translatedText);
+
+        return {
           originalText: text,
           ...result
-        });
-
-        // Add small delay between requests to avoid rate limiting
-        if (i < texts.length - 1) {
-          await new Promise(resolve => setTimeout(resolve, 200));
-        }
+        };
       } catch (error) {
-        // If one translation fails, include error but continue with others
         console.error(`Failed to translate "${text}":`, error.message);
-        results.push({
+        return {
           originalText: text,
           translatedText: text, // Fallback to original
           sourceLanguage,
           targetLanguage,
           error: error.message,
           cached: false
-        });
+        };
       }
-    }
+    });
 
+    const results = await Promise.all(translationPromises);
     return results;
   } catch (error) {
     console.error('Batch translation error:', error.message);

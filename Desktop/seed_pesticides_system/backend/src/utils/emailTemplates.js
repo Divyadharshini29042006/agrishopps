@@ -716,12 +716,570 @@ export const adminNewSellerNotification = (sellerName, sellerEmail, role) => {
               </div>
               
               <div class="footer">
-                <p>© 2026 AgriShop Admin Panel</p>
+            <p>© 2026 AgriShop Admin Panel</p>
               </div>
             </div>
           </div>
         </body>
         </html>
       `
-    };
   };
+};
+
+// ========================================
+// WHOLESALE INQUIRY EMAIL TEMPLATES
+// ========================================
+
+/**
+ * Email template for supplier when new wholesale inquiry is received
+ */
+export const wholesaleInquiryReceivedTemplate = (supplierName, customerName, productName, quantity, unit, message, inquiryNumber) => {
+  return {
+    subject: `New Bulk Order Inquiry #${inquiryNumber}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+          .header { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: white; padding: 30px; border-radius: 0 0 10px 10px; }
+          .info-box { background: #dbeafe; border-left: 4px solid #2563eb; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .button { display: inline-block; padding: 15px 40px; background-color: #2563eb; color: white !important; text-decoration: none; border-radius: 8px; margin: 20px 0; font-weight: bold; }
+          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin: 0;">🏭 New Bulk Order Inquiry</h1>
+          </div>
+          <div class="content">
+            <h2>Hello ${supplierName}!</h2>
+            <p>You have received a new bulk order inquiry from a customer.</p>
+            
+            <div class="info-box">
+              <p><strong>Inquiry #${inquiryNumber}</strong></p>
+              <p><strong>Customer:</strong> ${customerName}</p>
+              <p><strong>Product:</strong> ${productName}</p>
+              <p><strong>Quantity:</strong> ${quantity} ${unit}</p>
+              <p><strong>Customer Message:</strong></p>
+              <p style="background: white; padding: 10px; border-radius: 4px;">${message}</p>
+            </div>
+            
+            <p>Please review this inquiry and send your quote with pricing and delivery terms.</p>
+            
+            <div style="text-align: center;">
+              <a href="${process.env.FRONTEND_URL}/supplier/wholesale-inquiries" class="button">View & Respond</a>
+            </div>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>The AgriShop Team</strong></p>
+          </div>
+          <div class="footer"><p>© 2026 AgriShop. All rights reserved.</p></div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+};
+
+/**
+ * Email template for customer when supplier sends quote
+ */
+export const wholesaleQuoteReceivedTemplate = (customerName, supplierName, productName, quantity, unit, quotedPrice, message, inquiryNumber, expiresAt) => {
+  const expiryDate = new Date(expiresAt).toLocaleString();
+  return {
+    subject: `Quote Received for Inquiry #${inquiryNumber}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+          .header { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: white; padding: 30px; border-radius: 0 0 10px 10px; }
+          .price-box { background: #dcfce7; border: 2px solid #16a34a; padding: 20px; margin: 20px 0; border-radius: 8px; text-align: center; }
+          .info-box { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .button { display: inline-block; padding: 15px 40px; background-color: #16a34a; color: white !important; text-decoration: none; border-radius: 8px; margin: 10px; font-weight: bold; }
+          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin: 0;">💰 Quote Received!</h1>
+          </div>
+          <div class="content">
+            <h2>Hello ${customerName}!</h2>
+            <p>${supplierName} has sent you a quote for your bulk order inquiry.</p>
+            
+            <div class="price-box">
+              <h3 style="margin: 0 0 10px 0; color: #16a34a;">Quoted Price</h3>
+              <p style="font-size: 32px; font-weight: bold; margin: 0; color: #15803d;">₹${quotedPrice.toLocaleString()}</p>
+              <p style="margin: 5px 0 0 0; color: #666;">For ${quantity} ${unit} of ${productName}</p>
+            </div>
+            
+            <p><strong>Supplier Message:</strong></p>
+            <p style="background: #f3f4f6; padding: 15px; border-radius: 4px;">${message}</p>
+            
+            <div class="info-box">
+              <p style="margin: 0;">⏰ <strong>This quote expires on ${expiryDate}</strong></p>
+              <p style="margin: 5px 0 0 0; font-size: 14px;">Please accept or reject within 48 hours.</p>
+            </div>
+            
+            <div style="text-align: center;">
+              <a href="${process.env.FRONTEND_URL}/wholesale-inquiries" class="button">Accept Quote</a>
+            </div>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>The AgriShop Team</strong></p>
+          </div>
+          <div class="footer"><p>© 2026 AgriShop. All rights reserved.</p></div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+};
+
+/**
+ * Email template for supplier when customer accepts quote
+ */
+export const wholesaleQuoteAcceptedTemplate = (supplierName, customerName, customerEmail, customerPhone, productName, quantity, unit, quotedPrice, inquiryNumber) => {
+  return {
+    subject: `Quote Accepted! Inquiry #${inquiryNumber}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+          .header { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: white; padding: 30px; border-radius: 0 0 10px 10px; }
+          .success-box { background: #dcfce7; border-left: 4px solid #16a34a; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .contact-box { background: #f3f4f6; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin: 0;">✅ Quote Accepted!</h1>
+          </div>
+          <div class="content">
+            <h2>Hello ${supplierName}!</h2>
+            <p>Great news! ${customerName} has accepted your quote.</p>
+            
+            <div class="success-box">
+              <p><strong>Inquiry #${inquiryNumber}</strong></p>
+              <p><strong>Product:</strong> ${productName}</p>
+              <p><strong>Quantity:</strong> ${quantity} ${unit}</p>
+              <p><strong>Quoted Price:</strong> ₹${quotedPrice.toLocaleString()}</p>
+            </div>
+            
+            <h3>Customer Contact Information:</h3>
+            <div class="contact-box">
+              <p><strong>Name:</strong> ${customerName}</p>
+              <p><strong>Email:</strong> ${customerEmail}</p>
+              ${customerPhone ? `<p><strong>Phone:</strong> ${customerPhone}</p>` : ''}
+            </div>
+            
+            <p>Please contact the customer to finalize the order details and arrange delivery.</p>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>The AgriShop Team</strong></p>
+          </div>
+          <div class="footer"><p>© 2026 AgriShop. All rights reserved.</p></div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+};
+
+/**
+ * Email template for supplier when customer rejects quote
+ */
+export const wholesaleQuoteRejectedTemplate = (supplierName, customerName, productName, quantity, unit, inquiryNumber) => {
+  return {
+    subject: `Quote Declined - Inquiry #${inquiryNumber}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+          .header { background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: white; padding: 30px; border-radius: 0 0 10px 10px; }
+          .info-box { background: #fee2e2; border-left: 4px solid #dc2626; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin: 0;">Quote Declined</h1>
+          </div>
+          <div class="content">
+            <h2>Hello ${supplierName},</h2>
+            <p>Unfortunately, ${customerName} has declined your quote for inquiry #${inquiryNumber}.</p>
+            
+            <div class="info-box">
+              <p><strong>Product:</strong> ${productName}</p>
+              <p><strong>Quantity:</strong> ${quantity} ${unit}</p>
+            </div>
+            
+            <p>Thank you for your time and effort. We hope to see more successful transactions in the future.</p>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>The AgriShop Team</strong></p>
+          </div>
+          <div class="footer"><p>© 2026 AgriShop. All rights reserved.</p></div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+};
+
+/**
+ * Email template for customer when supplier rejects inquiry
+ */
+export const wholesaleInquiryRejectedTemplate = (customerName, supplierName, productName, quantity, unit, rejectionReason, inquiryNumber) => {
+  return {
+    subject: `Bulk Order Inquiry Declined - #${inquiryNumber}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+          .header { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: white; padding: 30px; border-radius: 0 0 10px 10px; }
+          .info-box { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .button { display: inline-block; padding: 15px 40px; background-color: #16a34a; color: white !important; text-decoration: none; border-radius: 8px; margin: 10px; font-weight: bold; }
+          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin: 0;">Inquiry Update</h1>
+          </div>
+          <div class="content">
+            <h2>Hello ${customerName},</h2>
+            <p>Unfortunately, ${supplierName} is unable to fulfill your bulk order inquiry at this time.</p>
+            
+            <div class="info-box">
+              <p><strong>Inquiry #${inquiryNumber}</strong></p>
+              <p><strong>Product:</strong> ${productName}</p>
+              <p><strong>Quantity:</strong> ${quantity} ${unit}</p>
+              ${rejectionReason ? `<p><strong>Reason:</strong> ${rejectionReason}</p>` : ''}
+            </div>
+            
+            <p>You can try submitting a new inquiry to other suppliers or purchase from retailers.</p>
+            
+            <div style="text-align: center;">
+              <a href="${process.env.FRONTEND_URL}/products" class="button">Browse Products</a>
+            </div>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>The AgriShop Team</strong></p>
+          </div>
+          <div class="footer"><p>© 2026 AgriShop. All rights reserved.</p></div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+};
+
+/**
+ * Email template for customer when acceptance is about to expire (24h warning)
+ */
+export const wholesaleAcceptanceExpiringTemplate = (customerName, productName, quantity, unit, quotedPrice, inquiryNumber, expiresAt) => {
+  const expiryDate = new Date(expiresAt).toLocaleString();
+  return {
+    subject: `⏰ Quote Expiring Soon - Inquiry #${inquiryNumber}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+          .header { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: white; padding: 30px; border-radius: 0 0 10px 10px; }
+          .warning-box { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .button { display: inline-block; padding: 15px 40px; background-color: #f59e0b; color: white !important; text-decoration: none; border-radius: 8px; margin: 10px; font-weight: bold; }
+          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin: 0;">⏰ Quote Expiring Soon!</h1>
+          </div>
+          <div class="content">
+            <h2>Hello ${customerName}!</h2>
+            <p>This is a reminder that your quote for inquiry #${inquiryNumber} will expire soon.</p>
+            
+            <div class="warning-box">
+              <p style="font-size: 18px; font-weight: bold; margin: 0 0 10px 0; color: #d97706;">⏰ Expires on ${expiryDate}</p>
+              <p><strong>Product:</strong> ${productName}</p>
+              <p><strong>Quantity:</strong> ${quantity} ${unit}</p>
+              <p><strong>Quoted Price:</strong> ₹${quotedPrice.toLocaleString()}</p>
+            </div>
+            
+            <p>Please accept the quote before it expires, or you'll need to submit a new inquiry.</p>
+            
+            <div style="text-align: center;">
+              <a href="${process.env.FRONTEND_URL}/wholesale-inquiries" class="button">Accept Quote Now</a>
+            </div>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>The AgriShop Team</strong></p>
+          </div>
+          <div class="footer"><p>© 2026 AgriShop. All rights reserved.</p></div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+};
+
+/**
+ * Email template for customer when acceptance has expired
+ */
+export const wholesaleAcceptanceExpiredTemplate = (customerName, productName, quantity, unit, inquiryNumber) => {
+  return {
+    subject: `Quote Expired - Inquiry #${inquiryNumber}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+          .header { background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: white; padding: 30px; border-radius: 0 0 10px 10px; }
+          .info-box { background: #f3f4f6; border-left: 4px solid #6b7280; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .button { display: inline-block; padding: 15px 40px; background-color: #16a34a; color: white !important; text-decoration: none; border-radius: 8px; margin: 10px; font-weight: bold; }
+          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin: 0;">Quote Expired</h1>
+          </div>
+          <div class="content">
+            <h2>Hello ${customerName},</h2>
+            <p>The quote for your bulk order inquiry #${inquiryNumber} has expired.</p>
+            
+            <div class="info-box">
+              <p><strong>Product:</strong> ${productName}</p>
+              <p><strong>Quantity:</strong> ${quantity} ${unit}</p>
+            </div>
+            
+            <p>If you're still interested in this bulk order, please submit a new inquiry.</p>
+            
+            <div style="text-align: center;">
+              <a href="${process.env.FRONTEND_URL}/products" class="button">Submit New Inquiry</a>
+            </div>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>The AgriShop Team</strong></p>
+          </div>
+          <div class="footer"><p>© 2026 AgriShop. All rights reserved.</p></div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+};
+
+/**
+ * Email template for order completion confirmation (sent to both customer and supplier)
+ */
+export const wholesaleOrderCompletedTemplate = (recipientName, isSupplier, customerName, supplierName, productName, quantity, unit, totalPrice, orderNumber, inquiryNumber) => {
+  return {
+    subject: `Order Confirmed - #${orderNumber}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+          .header { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: white; padding: 30px; border-radius: 0 0 10px 10px; }
+          .success-box { background: #dcfce7; border-left: 4px solid #16a34a; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .order-details { background: #f3f4f6; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin: 0;">✅ Order Confirmed!</h1>
+          </div>
+          <div class="content">
+            <h2>Hello ${recipientName}!</h2>
+            <p>${isSupplier ? 'You have received a new bulk order!' : 'Your bulk order has been confirmed!'}</p>
+            
+            <div class="success-box">
+              <p style="font-size: 18px; font-weight: bold; margin: 0 0 10px 0; color: #15803d;">Order #${orderNumber}</p>
+              <p style="font-size: 14px; color: #666; margin: 0;">From Inquiry #${inquiryNumber}</p>
+            </div>
+            
+            <h3>Order Details:</h3>
+            <div class="order-details">
+              ${isSupplier ? `<p><strong>Customer:</strong> ${customerName}</p>` : `<p><strong>Supplier:</strong> ${supplierName}</p>`}
+              <p><strong>Product:</strong> ${productName}</p>
+              <p><strong>Quantity:</strong> ${quantity} ${unit}</p>
+              <p><strong>Total Price:</strong> ₹${totalPrice.toLocaleString()}</p>
+            </div>
+            
+            <p>${isSupplier ? 'Please prepare the order and contact the customer to arrange delivery.' : 'The supplier will contact you soon to arrange delivery.'}</p>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>The AgriShop Team</strong></p>
+          </div>
+          <div class="footer"><p>© 2026 AgriShop. All rights reserved.</p></div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+};
+/**
+ * Email template for order status updates (Sent to Customers)
+ */
+export const orderStatusUpdateEmail = (customerName, orderNumber, status, trackingNumber) => {
+  const statusColors = {
+    confirmed: '#16a34a',
+    processing: '#2563eb',
+    shipped: '#7c3aed',
+    delivered: '#059669',
+    cancelled: '#dc2626'
+  };
+
+  const statusIcons = {
+    confirmed: '✅',
+    processing: '⚙️',
+    shipped: '🚚',
+    delivered: '🎁',
+    cancelled: '❌'
+  };
+
+  const color = statusColors[status] || '#16a34a';
+  const icon = statusIcons[status] || '📦';
+
+  return {
+    subject: `Order #${orderNumber} Status Updated: ${status.toUpperCase()}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+          .header { background: ${color}; color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: white; padding: 30px; border-radius: 0 0 10px 10px; }
+          .status-badge { display: inline-block; padding: 8px 16px; background-color: ${color}; color: white; border-radius: 20px; font-weight: bold; text-transform: uppercase; margin-bottom: 20px; }
+          .info-box { background: #f3f4f6; border-left: 4px solid ${color}; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .button { display: inline-block; padding: 15px 40px; background-color: ${color}; color: white !important; text-decoration: none; border-radius: 8px; margin: 20px 0; font-weight: bold; }
+          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin: 0;">${icon} Order Updated</h1>
+          </div>
+          <div class="content">
+            <h2>Hello ${customerName}!</h2>
+            <p>The status of your order <strong>#${orderNumber}</strong> has been updated.</p>
+            
+            <div style="text-align: center;">
+              <span class="status-badge">${status}</span>
+            </div>
+            
+            <div class="info-box">
+              <p><strong>Order Number:</strong> #${orderNumber}</p>
+              <p><strong>New Status:</strong> ${status.charAt(0).toUpperCase() + status.slice(1)}</p>
+              ${trackingNumber ? `<p><strong>Tracking Number:</strong> ${trackingNumber}</p>` : ''}
+            </div>
+            
+            <p>You can track your order progress on your dashboard.</p>
+            
+            <div style="text-align: center;">
+              <a href="${process.env.FRONTEND_URL}/customer/orders" class="button">View Order Status</a>
+            </div>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>The AgriShop Team</strong></p>
+          </div>
+          <div class="footer"><p>© 2026 AgriShop. All rights reserved.</p></div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+};
+
+/**
+ * Email template for order status updates (Sent to Retailers from Suppliers)
+ */
+export const orderStatusUpdateForRetailerEmail = (retailerName, orderNumber, status, trackingNumber) => {
+  return orderStatusUpdateEmail(retailerName, orderNumber, status, trackingNumber); // Same template, just different link potentially
+};
+
+/**
+ * Email template for supplier low stock alert
+ */
+export const lowStockEmail = (name, productName, currentStock, threshold) => {
+  return {
+    subject: `🚨 Urgent: Low Stock Alert for ${productName}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+          .header { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+          .content { background: white; padding: 30px; border-radius: 0 0 8px 8px; }
+          .warning-box { background: #fee2e2; border-left: 4px solid #ef4444; padding: 15px; margin: 20px 0; border-radius: 4px; }
+          .button { display: inline-block; padding: 12px 24px; background-color: #ef4444; color: white !important; text-decoration: none; border-radius: 5px; margin: 15px 0; font-weight: bold; }
+          .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h2 style="margin: 0;">⚠️ Low Stock Alert</h2>
+          </div>
+          <div class="content">
+            <h3>Hello ${name},</h3>
+            <p>This is an automated alert to notify you that one of your products is running critically low on stock.</p>
+            
+            <div class="warning-box">
+              <h3 style="margin-top:0; color:#b91c1c;">${productName}</h3>
+              <p><strong>Current Stock:</strong> ${currentStock} units</p>
+              <p><strong>Alert Threshold:</strong> ${threshold} units</p>
+            </div>
+            
+            <p>Please restock this item as soon as possible to avoid losing potential sales and to fulfill any unconfirmed bulk orders.</p>
+            
+            <div style="text-align: center;">
+              <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/supplier/products" class="button">Update Inventory Now</a>
+            </div>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>The AgriShop System</strong></p>
+          </div>
+          <div class="footer"><p>© 2026 AgriShop. Automated System Notification.</p></div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+};

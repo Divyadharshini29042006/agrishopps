@@ -3,6 +3,7 @@ import Order from '../../models/Order.js';
 import Product from '../../models/Product.js';
 import Notification from '../../models/Notification.js';
 import User from '../../models/User.js';
+import { sendOrderStatusUpdateEmail } from '../../services/emailService.js';
 
 /**
  * @desc    Get all orders for supplier (where supplier is seller)
@@ -12,7 +13,7 @@ import User from '../../models/User.js';
 export const getSupplierOrders = async (req, res) => {
   try {
     const supplierId = req.user._id;
-    const { status, search } = req.query;
+    const { status, search, page = 1, limit = 10 } = req.query;
 
     // Build query
     let query = { seller: supplierId };
@@ -22,40 +23,72 @@ export const getSupplierOrders = async (req, res) => {
       query.status = status;
     }
 
-    // Fetch orders
-    let orders = await Order.find(query)
+    if (search) {
+      const searchRegex = new RegExp(search, 'i');
+      query.$or = [{ orderNumber: searchRegex }];
+
+      const matchingUsers = await User.find({
+        $or: [
+          { name: searchRegex },
+          { email: searchRegex }
+        ]
+      }).select('_id');
+
+      if (matchingUsers.length > 0) {
+        query.$or.push({ customer: { $in: matchingUsers.map(u => u._id) } });
+      }
+    }
+
+    const skip = (Number(page) - 1) * Number(limit);
+
+    // Fetch orders with necessary population and pagination
+    const orders = await Order.find(query)
       .populate('customer', 'name email phone role')
       .populate('seller', 'name email')
       .populate('items.product', 'name images')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(Number(limit));
 
-    // Apply search filter if provided
-    if (search) {
-      const searchLower = search.toLowerCase();
-      orders = orders.filter(
-        (order) =>
-          order.orderNumber?.toLowerCase().includes(searchLower) ||
-          order.customer?.name?.toLowerCase().includes(searchLower) ||
-          order.customer?.email?.toLowerCase().includes(searchLower)
-      );
-    }
+    const total = await Order.countDocuments(query);
 
-    // Calculate status counts
-    const allOrders = await Order.find({ seller: supplierId });
+    // ✅ EFFICIENT status counts using aggregation
+    const statusCounts = await Order.aggregate([
+      { $match: { seller: supplierId } },
+      {
+        $group: {
+          _id: '$status',
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
     const counts = {
-      all: allOrders.length,
-      pending: allOrders.filter((o) => o.status === 'pending').length,
-      confirmed: allOrders.filter((o) => o.status === 'confirmed').length,
-      processing: allOrders.filter((o) => o.status === 'processing').length,
-      shipped: allOrders.filter((o) => o.status === 'shipped').length,
-      delivered: allOrders.filter((o) => o.status === 'delivered').length,
-      cancelled: allOrders.filter((o) => o.status === 'cancelled').length,
+      all: statusCounts.reduce((acc, curr) => acc + curr.count, 0),
+      pending: 0,
+      confirmed: 0,
+      processing: 0,
+      shipped: 0,
+      delivered: 0,
+      cancelled: 0,
     };
+
+    statusCounts.forEach(sc => {
+      if (counts.hasOwnProperty(sc._id)) {
+        counts[sc._id] = sc.count;
+      }
+    });
 
     res.status(200).json({
       success: true,
       data: orders,
       counts,
+      pagination: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        pages: Math.ceil(total / Number(limit))
+      }
     });
   } catch (error) {
     console.error('Error fetching supplier orders:', error);
@@ -165,7 +198,7 @@ export const updateSupplierOrderStatus = async (req, res) => {
 
     // Update order status
     order.status = status;
-    
+
     // Update payment status for COD orders when delivered
     if (status === 'delivered' && order.paymentMethod === 'cod') {
       order.paymentStatus = 'completed';
@@ -184,9 +217,57 @@ export const updateSupplierOrderStatus = async (req, res) => {
         actionUrl: `/orders/${order._id}`,
         actionText: 'View Order',
       });
+
+      // Send Email Notification
+      await sendOrderStatusUpdateEmail(
+        order.customer.email,
+        order.customer.name,
+        order.orderNumber,
+        status,
+        order.trackingNumber
+      );
     } catch (notifError) {
-      console.error('Error creating notification:', notifError);
-      // Don't fail the request if notification creation fails
+      console.error('Error creating notification or sending email:', notifError);
+      // Don't fail the request if notification/email fails
+    }
+
+    // ✅ NEW: Supplier Low Stock Alert (< 150 units) on Order Confirmation
+    if (status === 'confirmed') {
+      try {
+        const { sendLowStockEmail } = await import('../../services/emailService.js');
+        const supplierUser = await User.findById(supplierId);
+
+        // Loop through each item in the order to check its current stock
+        for (const item of order.items) {
+          const product = await Product.findById(item.product);
+          if (product && product.stock < 150) {
+
+            // Create in-app notification for supplier
+            await Notification.create({
+              user: supplierId,
+              type: 'low_stock',
+              title: 'Low Stock Alert',
+              message: `${product.name} stock has dropped below 150 units (Current: ${product.stock} ${product.unit}). Please restock soon.`,
+              relatedProduct: product._id,
+              priority: 'urgent',
+              actionUrl: `/supplier/products`,
+              actionText: 'Manage Inventory',
+            });
+            console.log(`⚠️ LOW STOCK ALERT: ${product.name} is down to ${product.stock} units.`);
+
+            // Send Email Alert to supplier
+            await sendLowStockEmail(
+              supplierUser.email,
+              supplierUser.name,
+              product.name,
+              product.stock,
+              150
+            );
+          }
+        }
+      } catch (err) {
+        console.error('Error processing Low Stock Alerts on confirmation:', err);
+      }
     }
 
     // Populate for response
@@ -207,4 +288,105 @@ export const updateSupplierOrderStatus = async (req, res) => {
       error: error.message,
     });
   }
+};
+
+/**
+ * @desc    Get supplier dashboard stats
+ * @route   GET /api/supplier/dashboard/stats
+ * @access  Private (Supplier only)
+ */
+export const getSupplierDashboardStats = async (req, res) => {
+  try {
+    const supplierId = req.user._id;
+
+    // ✅ OPTIMIZED: Combined aggregation for order stats and revenue
+    const orderResults = await Order.aggregate([
+      { $match: { seller: supplierId } },
+      {
+        $facet: {
+          statusCounts: [
+            { $group: { _id: '$status', count: { $sum: 1 } } }
+          ],
+          revenue: [
+            { $match: { status: 'delivered' } },
+            { $group: { _id: null, total: { $sum: '$totalAmount' } } }
+          ]
+        }
+      }
+    ]);
+
+    const orderStats = {
+      total: 0,
+      pending: 0,
+      confirmed: 0,
+      processing: 0,
+      shipped: 0,
+      delivered: 0,
+      cancelled: 0
+    };
+
+    const statusResults = orderResults[0].statusCounts;
+    statusResults.forEach(stat => {
+      orderStats.total += stat.count;
+      if (orderStats.hasOwnProperty(stat._id)) {
+        orderStats[stat._id] = stat.count;
+      }
+    });
+
+    const totalRevenue = orderResults[0].revenue[0]?.total || 0;
+
+    // Optimized product counts
+    const productStatsResult = await Product.aggregate([
+      { $match: { seller: supplierId, isActive: true } },
+      {
+        $group: {
+          _id: '$approvalStatus',
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const productStats = {
+      total: productStatsResult.reduce((acc, curr) => acc + curr.count, 0),
+      approved: 0,
+      pending: 0,
+      rejected: 0,
+    };
+
+    productStatsResult.forEach(stat => {
+      if (productStats.hasOwnProperty(stat._id)) {
+        productStats[stat._id] = stat.count;
+      }
+    });
+
+    // Get 5 most recent orders (Keep restricted to 5)
+    const recentOrders = await Order.find({ seller: supplierId })
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .populate('customer', 'name email');
+
+    res.status(200).json({
+      success: true,
+      data: {
+        orders: orderStats,
+        products: productStats,
+        revenue: totalRevenue,
+        recentOrders
+      }
+    });
+  } catch (error) {
+    console.error('Get supplier dashboard stats error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch dashboard stats',
+      error: error.message,
+    });
+  }
+};
+
+export default {
+  getSupplierOrders,
+  getSupplierOrderById,
+  updateSupplierOrderStatus,
+  getSupplierDashboardStats,
 };

@@ -3,6 +3,7 @@ import express from 'express';
 import {
   getProducts,
   getProductById,
+  getProductDetails,
   createProduct,
   updateProduct,
   deleteProduct,
@@ -33,6 +34,7 @@ router.post('/', protect, authorize('retailer', 'supplier'), uploadMultiple, cre
 
 // ========== 3. DYNAMIC ROUTES (MUST be LAST!) ==========
 // ⚠️ WARNING: /:id will match ANY string, so put it AFTER all specific routes
+router.get('/:id/details', getProductDetails);
 router.get('/:id', getProductById);
 router.put('/:id', protect, authorize('retailer', 'supplier'), uploadMultiple, updateProduct);
 router.delete('/:id', protect, authorize('retailer', 'supplier'), deleteProduct);

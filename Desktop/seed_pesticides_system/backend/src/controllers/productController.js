@@ -52,6 +52,21 @@ export const getProducts = async (req, res) => {
       query.approvalStatus = approvalStatus;
     }
 
+    // ✅ ROLE-BASED FILTERING: Show only retailer products to customers by default
+    // Exception: When filtering by type/variety (for bulk order supplier matching)
+    if (!type && !variety) {
+      // For customers and public users, show ONLY retailer products
+      if (!req.user || req.user.role === 'customer') {
+        const retailers = await User.find({ role: 'retailer', isActive: true }).select('_id');
+        if (retailers.length > 0) {
+          query.seller = { $in: retailers.map(r => r._id) };
+        } else {
+          // If no retailers exist, return empty result
+          query.seller = null;
+        }
+      }
+    }
+
     // ✅ NEW: Direct type/variety filtering (for bulk order supplier matching)
     if (type) {
       console.log('🔍 Filtering by type:', type);
@@ -72,29 +87,29 @@ export const getProducts = async (req, res) => {
         // Get all related category IDs (main category + all its children)
         const categoryIds = [categoryDoc._id];
 
-        // If it's a main category, get all subcategories
+        // If it's a main category, get all descendants (subs and types)
         if (categoryDoc.level === 'main') {
           const subCategories = await Category.find({
             parent: categoryDoc._id,
             isActive: true
-          });
-          categoryIds.push(...subCategories.map(c => c._id));
+          }).select('_id');
+          const subIds = subCategories.map(c => c._id);
+          categoryIds.push(...subIds);
 
-          // Get all type categories under subcategories
-          for (const sub of subCategories) {
+          if (subIds.length > 0) {
             const types = await Category.find({
-              parent: sub._id,
+              parent: { $in: subIds },
               isActive: true
-            });
+            }).select('_id');
             categoryIds.push(...types.map(c => c._id));
           }
         }
-        // If it's a sub category, get all type categories under it
+        // If it's a sub category, get all descendant types
         else if (categoryDoc.level === 'sub') {
           const types = await Category.find({
             parent: categoryDoc._id,
             isActive: true
-          });
+          }).select('_id');
           categoryIds.push(...types.map(c => c._id));
         }
 
@@ -285,9 +300,8 @@ export const getProductById = async (req, res) => {
       });
     }
 
-    // Increment view count
-    product.views += 1;
-    await product.save();
+    // Increment view count using $inc (Atomic)
+    await Product.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } });
 
     res.status(200).json({
       success: true,
@@ -298,6 +312,100 @@ export const getProductById = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error fetching product',
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * @desc    Get aggregated product details (Product + Sellers + Similar)
+ * @route   GET /api/products/:id/details
+ * @access  Public
+ */
+export const getProductDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // 1. Fetch main product
+    const product = await Product.findById(id)
+      .populate('category.main', 'name categoryType description slug')
+      .populate('category.sub', 'name description slug')
+      .populate('category.type', 'name slug')
+      .populate('category.variety', 'name description characteristics')
+      .populate('seller', 'name email phone businessDetails.businessName businessDetails.brandLogo location role');
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found',
+      });
+    }
+
+    // Increment view count using $inc (Atomic)
+    Product.findByIdAndUpdate(id, { $inc: { views: 1 } }).exec();
+
+    // ✅ CATEGORY-BASED MATCHING: Use category.type for broader supplier matching
+    // This ensures suppliers with ANY variant of the same product type are shown,
+    // e.g., "Plum Tomato – Oval Red" matches "Plum Tomato – High Yield" because both
+    // share the same category.type (Plum Tomato), even if varieties differ.
+    const otherSellersQuery = product.category?.type
+      ? {
+        'category.type': product.category.type,
+        _id: { $ne: id },
+        approvalStatus: 'approved',
+        isActive: true
+      }
+      : product.category?.sub
+        ? {
+          'category.sub': product.category.sub,
+          _id: { $ne: id },
+          approvalStatus: 'approved',
+          isActive: true
+        }
+        : product.category?.main
+          ? {
+            'category.main': product.category.main,
+            _id: { $ne: id },
+            approvalStatus: 'approved',
+            isActive: true
+          }
+          : null;
+
+    const [otherSellers, similarProducts] = await Promise.all([
+      // 2. Fetch other sellers using category-based matching (type → sub → main fallback)
+      otherSellersQuery
+        ? Product.find(otherSellersQuery)
+          .populate('seller', 'name businessDetails.businessName businessDetails.brandLogo role')
+          .select('name pricing variants stock seller category images')
+          .limit(10)
+        : Promise.resolve([]),
+
+      // 3. Fetch similar products (same type category)
+      product.category?.type
+        ? Product.find({
+          'category.type': product.category.type,
+          _id: { $ne: id },
+          approvalStatus: 'approved',
+          isActive: true
+        })
+          .select('name pricing images brand rating variants stock')
+          .limit(8)
+        : Promise.resolve([])
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        product,
+        otherSellers,
+        similarProducts
+      }
+    });
+  } catch (error) {
+    console.error('Get product details error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching product details',
       error: error.message,
     });
   }
@@ -688,16 +796,29 @@ export const deleteProduct = async (req, res) => {
  */
 export const getMyProducts = async (req, res) => {
   try {
+    const { page = 1, limit = 10 } = req.query;
+    const skip = (Number(page) - 1) * Number(limit);
+
     const products = await Product.find({ seller: req.user._id, isActive: true })
       .populate('category.main', 'name categoryType slug')
       .populate('category.sub', 'name slug')
       .populate('category.type', 'name slug')
       .populate('category.variety', 'name description')
-      .sort('-createdAt');
+      .sort('-createdAt')
+      .skip(skip)
+      .limit(Number(limit));
+
+    const total = await Product.countDocuments({ seller: req.user._id, isActive: true });
 
     res.status(200).json({
       success: true,
       data: products,
+      pagination: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        pages: Math.ceil(total / Number(limit))
+      }
     });
   } catch (error) {
     console.error('Get my products error:', error);

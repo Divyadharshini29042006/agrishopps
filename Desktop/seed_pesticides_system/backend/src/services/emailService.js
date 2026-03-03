@@ -4,7 +4,9 @@ import {
   sellerRegistrationEmail,
   sellerApprovalEmail,
   sellerRejectionEmail,
-  adminNewSellerNotification
+  adminNewSellerNotification,
+  orderStatusUpdateEmail,
+  lowStockEmail
 } from '../utils/emailTemplates.js';
 
 /**
@@ -65,6 +67,22 @@ export const sendAdminNewSellerNotification = async (sellerName, sellerEmail, ro
   const adminEmail = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
   const { subject, html } = adminNewSellerNotification(sellerName, sellerEmail, role);
   return await sendEmail(adminEmail, subject, html);
+};
+
+/**
+ * Send order status update email
+ */
+export const sendOrderStatusUpdateEmail = async (email, name, orderNumber, status, trackingNumber) => {
+  const { subject, html } = orderStatusUpdateEmail(name, orderNumber, status, trackingNumber);
+  return await sendEmail(email, subject, html);
+};
+
+/**
+ * Send low stock alert email to supplier
+ */
+export const sendLowStockEmail = async (email, name, productName, currentStock, threshold = 150) => {
+  const { subject, html } = lowStockEmail(name, productName, currentStock, threshold);
+  return await sendEmail(email, subject, html);
 };
 
 export default sendEmail;

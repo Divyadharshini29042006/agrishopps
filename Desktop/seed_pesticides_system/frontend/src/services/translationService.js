@@ -149,41 +149,88 @@ export function clearAllCache() {
 }
 
 /**
- * Translate single text
+ * Translation Request Queue for batching
+ */
+const translationQueue = [];
+let translationTimer = null;
+const BATCH_WINDOW = 50; // 50ms window for batching
+
+/**
+ * Process the translation queue
+ */
+async function processTranslationQueue() {
+    const queue = [...translationQueue];
+    translationQueue.length = 0;
+    translationTimer = null;
+
+    if (queue.length === 0) return;
+
+    // Group by target language
+    const groups = queue.reduce((acc, item) => {
+        const key = `${item.targetLanguage}_${item.sourceLanguage}`;
+        if (!acc[key]) acc[key] = {
+            texts: [],
+            promises: [],
+            target: item.targetLanguage,
+            source: item.sourceLanguage
+        };
+        acc[key].texts.push(item.text);
+        acc[key].promises.push(item);
+        return acc;
+    }, {});
+
+    // Process each group
+    for (const key in groups) {
+        const { texts, promises, target, source } = groups[key];
+
+        try {
+            // Use existing translateBatch which handles caching and API calls
+            const results = await translateBatch(texts, target, source);
+
+            // Resolve all promises
+            promises.forEach((p, idx) => {
+                p.resolve(results[idx]);
+            });
+        } catch (error) {
+            console.error('Queue processing error:', error);
+            // Fallback to original text for all in case of error
+            promises.forEach(p => p.resolve(p.text));
+        }
+    }
+}
+
+/**
+ * Translate single text (Now with batching!)
  */
 export async function translateText(text, targetLanguage, sourceLanguage = 'en') {
     try {
-        // Return original if same language
-        if (sourceLanguage === targetLanguage) {
+        // Return original if same language or no text
+        if (!text || sourceLanguage === targetLanguage) {
             return text;
         }
 
-        // Check cache first
+        // Check cache first (Synchronous)
         const cached = getFromCache(text, targetLanguage);
         if (cached) {
             return cached;
         }
 
-        // Call API
-        const response = await api.post('/translate', {
-            text,
-            targetLanguage,
-            sourceLanguage
+        // Add to queue and return promise
+        return new Promise((resolve) => {
+            translationQueue.push({
+                text,
+                targetLanguage,
+                sourceLanguage,
+                resolve
+            });
+
+            // Start timer if not already running
+            if (!translationTimer) {
+                translationTimer = setTimeout(processTranslationQueue, BATCH_WINDOW);
+            }
         });
-
-        if (response.data.success) {
-            const translation = response.data.data.translatedText;
-
-            // Save to cache
-            saveToCache(text, targetLanguage, translation);
-
-            return translation;
-        } else {
-            throw new Error(response.data.message || 'Translation failed');
-        }
     } catch (error) {
         console.error('Translation error:', error);
-        // Return original text on error
         return text;
     }
 }

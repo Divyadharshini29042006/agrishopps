@@ -11,24 +11,40 @@ import api from '../../services/api';
 
 const RetailerProducts = () => {
   const { showSuccess, showError } = useToast();
-  
+
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [mainCategoryFilter, setMainCategoryFilter] = useState('all');
+  const [subCategoryFilter, setSubCategoryFilter] = useState('all');
+  const [typeCategoryFilter, setTypeCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [deleteModal, setDeleteModal] = useState({ show: false, productId: null, productName: '' });
   const [detailsModal, setDetailsModal] = useState({ show: false, product: null });
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
+  // New state to hold all system categories
+  const [systemMainCategories, setSystemMainCategories] = useState([]);
+
   useEffect(() => {
     fetchProducts();
+    fetchMainCategories();
   }, []);
+
+  const fetchMainCategories = async () => {
+    try {
+      const response = await api.get('categories?level=main');
+      setSystemMainCategories(response.data.data || []);
+    } catch (error) {
+      console.error('Error fetching main categories:', error);
+    }
+  };
 
   useEffect(() => {
     filterProducts();
-  }, [products, searchQuery, statusFilter]);
+  }, [products, searchQuery, statusFilter, mainCategoryFilter, subCategoryFilter, typeCategoryFilter]);
 
   const fetchProducts = async () => {
     try {
@@ -60,6 +76,18 @@ const RetailerProducts = () => {
       filtered = filtered.filter(product => product.approvalStatus === statusFilter);
     }
 
+    if (mainCategoryFilter !== 'all') {
+      filtered = filtered.filter(product => product.category?.main?.name === mainCategoryFilter);
+    }
+
+    if (subCategoryFilter !== 'all') {
+      filtered = filtered.filter(product => product.category?.sub?.name === subCategoryFilter);
+    }
+
+    if (typeCategoryFilter !== 'all') {
+      filtered = filtered.filter(product => product.category?.type?.name === typeCategoryFilter);
+    }
+
     setFilteredProducts(filtered);
   };
 
@@ -85,7 +113,7 @@ const RetailerProducts = () => {
 
   const nextImage = () => {
     if (detailsModal.product?.images) {
-      setCurrentImageIndex((prev) => 
+      setCurrentImageIndex((prev) =>
         prev === detailsModal.product.images.length - 1 ? 0 : prev + 1
       );
     }
@@ -93,7 +121,7 @@ const RetailerProducts = () => {
 
   const prevImage = () => {
     if (detailsModal.product?.images) {
-      setCurrentImageIndex((prev) => 
+      setCurrentImageIndex((prev) =>
         prev === 0 ? detailsModal.product.images.length - 1 : prev - 1
       );
     }
@@ -136,6 +164,12 @@ const RetailerProducts = () => {
     rejected: products.filter(p => p.approvalStatus === 'rejected').length,
   };
 
+  const mainCategories = Array.from(new Set(systemMainCategories.map(p => p.name).filter(Boolean))).sort();
+  const subCategories = mainCategoryFilter === 'all' ? [] : Array.from(new Set(products.filter(p => p.category?.main?.name === mainCategoryFilter).map(p => p.category?.sub?.name).filter(Boolean))).sort();
+  const typeCategories = subCategoryFilter === 'all' ? [] : Array.from(new Set(products.filter(p => p.category?.main?.name === mainCategoryFilter && p.category?.sub?.name === subCategoryFilter).map(p => p.category?.type?.name).filter(Boolean))).sort();
+
+  const hasActiveFilters = searchQuery || statusFilter !== 'all' || mainCategoryFilter !== 'all';
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -171,7 +205,7 @@ const RetailerProducts = () => {
             <div className="ml-3">
               <h3 className="text-sm font-semibold text-blue-800">About Your Products</h3>
               <p className="text-sm text-blue-700 mt-1">
-                You can add your own products here OR purchase products from suppliers to resell. 
+                You can add your own products here OR purchase products from suppliers to resell.
                 All products need admin approval before they're visible to customers.
               </p>
             </div>
@@ -189,16 +223,14 @@ const RetailerProducts = () => {
             <button
               key={stat.filter}
               onClick={() => setStatusFilter(stat.filter)}
-              className={`p-4 rounded-xl border-2 transition-all text-left ${
-                statusFilter === stat.filter
-                  ? `border-${stat.color}-600 bg-${stat.color}-50`
-                  : 'border-gray-200 bg-white hover:border-gray-300'
-              }`}
+              className={`p-4 rounded-xl border-2 transition-all text-left ${statusFilter === stat.filter
+                ? `border-${stat.color}-600 bg-${stat.color}-50`
+                : 'border-gray-200 bg-white hover:border-gray-300'
+                }`}
             >
               <p className="text-sm font-medium text-gray-600">{stat.label}</p>
-              <p className={`text-3xl font-bold mt-1 ${
-                statusFilter === stat.filter ? `text-${stat.color}-600` : 'text-gray-900'
-              }`}>
+              <p className={`text-3xl font-bold mt-1 ${statusFilter === stat.filter ? `text-${stat.color}-600` : 'text-gray-900'
+                }`}>
                 {stat.value}
               </p>
             </button>
@@ -207,8 +239,8 @@ const RetailerProducts = () => {
 
         {/* Search and Filters */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1">
+          <div className="flex flex-col md:flex-row gap-4 flex-wrap">
+            <div className="flex-1 min-w-[200px]">
               <div className="relative">
                 <HiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
@@ -221,13 +253,68 @@ const RetailerProducts = () => {
               </div>
             </div>
 
-            <div className="md:w-64">
+            <div className="flex gap-2 flex-wrap md:flex-nowrap">
+              <div className="w-full md:w-40">
+                <div className="relative">
+                  <HiFilter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <select
+                    value={mainCategoryFilter}
+                    onChange={(e) => {
+                      setMainCategoryFilter(e.target.value);
+                      setSubCategoryFilter('all');
+                      setTypeCategoryFilter('all');
+                    }}
+                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all appearance-none bg-white text-sm"
+                  >
+                    <option value="all">Main Categories</option>
+                    {mainCategories.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {mainCategoryFilter !== 'all' && subCategories.length > 0 && (
+                <div className="w-full md:w-40">
+                  <select
+                    value={subCategoryFilter}
+                    onChange={(e) => {
+                      setSubCategoryFilter(e.target.value);
+                      setTypeCategoryFilter('all');
+                    }}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all appearance-none bg-white text-sm"
+                  >
+                    <option value="all">Sub Categories</option>
+                    {subCategories.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {subCategoryFilter !== 'all' && typeCategories.length > 0 && (
+                <div className="w-full md:w-40">
+                  <select
+                    value={typeCategoryFilter}
+                    onChange={(e) => setTypeCategoryFilter(e.target.value)}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all appearance-none bg-white text-sm"
+                  >
+                    <option value="all">Types</option>
+                    {typeCategories.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div className="w-full md:w-40">
               <div className="relative">
                 <HiFilter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all appearance-none bg-white"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all appearance-none bg-white text-sm"
                 >
                   <option value="all">All Status</option>
                   <option value="approved">Approved</option>
@@ -247,15 +334,15 @@ const RetailerProducts = () => {
                 <HiPlusCircle className="w-10 h-10 text-gray-400" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                {searchQuery || statusFilter !== 'all' ? 'No products found' : 'No products yet'}
+                {hasActiveFilters ? 'No products found' : 'No products yet'}
               </h3>
               <p className="text-gray-600 mb-6">
-                {searchQuery || statusFilter !== 'all' 
+                {hasActiveFilters
                   ? 'Try adjusting your search or filters'
                   : 'Start by adding your first product to sell'
                 }
               </p>
-              {!searchQuery && statusFilter === 'all' && (
+              {!hasActiveFilters && (
                 <div className="space-y-3">
                   <Link
                     to="/retailer/products/add"
@@ -329,11 +416,10 @@ const RetailerProducts = () => {
                         <p className="text-sm text-gray-500">per {product.unit}</p>
                       </td>
                       <td className="px-6 py-4">
-                        <p className={`font-semibold ${
-                          product.stock <= (product.lowStockThreshold || 10)
-                            ? 'text-red-600' 
-                            : 'text-gray-900'
-                        }`}>
+                        <p className={`font-semibold ${product.stock <= (product.lowStockThreshold || 10)
+                          ? 'text-red-600'
+                          : 'text-gray-900'
+                          }`}>
                           {product.stock} {product.unit}
                         </p>
                         {product.stock <= (product.lowStockThreshold || 10) && (
@@ -363,8 +449,8 @@ const RetailerProducts = () => {
                             <HiPencil className="w-5 h-5" />
                           </Link>
                           <button
-                            onClick={() => setDeleteModal({ 
-                              show: true, 
+                            onClick={() => setDeleteModal({
+                              show: true,
                               productId: product._id,
                               productName: product.name
                             })}
@@ -438,11 +524,10 @@ const RetailerProducts = () => {
                           <button
                             key={idx}
                             onClick={() => setCurrentImageIndex(idx)}
-                            className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all ${
-                              idx === currentImageIndex
-                                ? 'border-blue-600 ring-2 ring-blue-200'
-                                : 'border-gray-300 hover:border-blue-400'
-                            }`}
+                            className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all ${idx === currentImageIndex
+                              ? 'border-blue-600 ring-2 ring-blue-200'
+                              : 'border-gray-300 hover:border-blue-400'
+                              }`}
                           >
                             <img
                               src={image.url || image}
@@ -518,7 +603,7 @@ const RetailerProducts = () => {
                   <p className="text-sm text-gray-600">This action cannot be undone</p>
                 </div>
               </div>
-              
+
               <p className="text-gray-700 mb-2">
                 Are you sure you want to delete this product?
               </p>

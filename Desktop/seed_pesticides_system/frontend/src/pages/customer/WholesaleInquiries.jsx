@@ -1,5 +1,6 @@
 // frontend/src/pages/customer/WholesaleInquiries.jsx
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { HiClock, HiCheckCircle, HiXCircle, HiDocumentText } from 'react-icons/hi';
 import useToast from '../../hooks/useToast';
 import api from '../../services/api';
@@ -44,6 +45,8 @@ const WholesaleInquiries = () => {
       quoted: { icon: HiDocumentText, text: 'Quote Received', class: 'bg-blue-100 text-blue-700' },
       accepted: { icon: HiCheckCircle, text: 'Accepted', class: 'bg-green-100 text-green-700' },
       rejected: { icon: HiXCircle, text: 'Rejected', class: 'bg-red-100 text-red-700' },
+      expired: { icon: HiXCircle, text: 'Expired', class: 'bg-gray-100 text-gray-500' },
+      completed: { icon: HiCheckCircle, text: 'Completed', class: 'bg-indigo-100 text-indigo-700' },
     };
     const badge = badges[status] || badges.pending;
     const Icon = badge.icon;
@@ -115,28 +118,83 @@ const WholesaleInquiries = () => {
 
                     {inquiry.status === 'quoted' && inquiry.supplierResponse && (
                       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                        <p className="font-semibold text-blue-900 mb-2">
-                          💰 Quote: ₹{inquiry.supplierResponse.quotedPrice?.toLocaleString()}
+                        <div className="flex justify-between items-start mb-2">
+                          <div>
+                            <p className="font-bold text-blue-900">
+                              💰 Quote: ₹{inquiry.supplierResponse.quotedPrice?.toLocaleString()}
+                            </p>
+                            <p className="text-xs text-blue-700">Min. Bulk Qty: {inquiry.supplierResponse.minimumBulkQuantity || 100}</p>
+                          </div>
+                          {inquiry.acceptanceExpiresAt && (
+                            <div className="text-right">
+                              <p className="text-[10px] text-blue-600 font-bold uppercase tracking-wider">Expires In:</p>
+                              <p className="text-sm font-black text-red-600">
+                                {Math.max(0, Math.floor((new Date(inquiry.acceptanceExpiresAt) - new Date()) / (1000 * 60 * 60)))}h{' '}
+                                {Math.max(0, Math.floor(((new Date(inquiry.acceptanceExpiresAt) - new Date()) / (1000 * 60)) % 60))}m
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-sm text-blue-700 mb-4 bg-white/50 p-2 rounded border border-blue-100 italic">
+                          "{inquiry.supplierResponse.message}"
                         </p>
-                        <p className="text-sm text-blue-700 mb-3">{inquiry.supplierResponse.message}</p>
                         <div className="flex gap-3">
                           <button
                             onClick={() => handleAcceptQuote(inquiry._id)}
-                            className="bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2 rounded-lg"
+                            className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 rounded-lg shadow-sm transition-all"
                           >
                             Accept Quote
                           </button>
-                          <button className="bg-gray-300 hover:bg-gray-400 text-gray-700 font-semibold px-6 py-2 rounded-lg">
-                            Reject
+                          <button
+                            className="bg-white hover:bg-gray-50 text-gray-700 font-semibold px-6 py-2.5 rounded-lg border border-gray-300 transition-all"
+                          >
+                            Decline
                           </button>
                         </div>
                       </div>
                     )}
 
                     {inquiry.status === 'accepted' && (
-                      <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                        <p className="text-sm text-green-700">
-                          ✅ Quote accepted! The supplier will contact you to finalize the order.
+                      <div className="bg-green-50 border border-green-200 rounded-xl p-5 mb-4 shadow-sm border-l-4 border-l-green-500">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-bold text-green-900 text-lg">✅ Quote Accepted!</h4>
+                            <p className="text-sm text-green-700 mt-1">
+                              You can now proceed to secure payment and finalize your bulk order.
+                            </p>
+                          </div>
+                          <Link
+                            to={`/wholesale/checkout/${inquiry._id}`}
+                            className="bg-green-600 hover:bg-green-700 text-white font-black px-8 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5"
+                          >
+                            PROCEED TO CHECKOUT
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+
+                    {inquiry.status === 'rejected' && inquiry.rejectionReason && (
+                      <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4 border-l-4 border-l-red-500">
+                        <p className="text-xs text-red-600 font-bold uppercase mb-1">Supplier's Reason for Rejection:</p>
+                        <p className="text-sm text-red-800 italic">"{inquiry.rejectionReason}"</p>
+                      </div>
+                    )}
+
+                    {inquiry.status === 'expired' && (
+                      <div className="bg-gray-100 border border-gray-300 rounded-lg p-4 mb-4 opacity-75">
+                        <p className="text-sm text-gray-600">
+                          ⚠️ This quote has expired. Stock reservations have been released. Please submit a new inquiry if you're still interested.
+                        </p>
+                      </div>
+                    )}
+
+                    {inquiry.status === 'completed' && (
+                      <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4 mb-4 border-l-4 border-l-indigo-500">
+                        <p className="text-sm text-indigo-700 font-semibold">
+                          🎉 This bulk order has been successfully completed.
+                          {inquiry.orderId && (
+                            <Link to={`/my-orders/${inquiry.orderId}`} className="ml-2 underline font-bold">View Order Details</Link>
+                          )}
                         </p>
                       </div>
                     )}

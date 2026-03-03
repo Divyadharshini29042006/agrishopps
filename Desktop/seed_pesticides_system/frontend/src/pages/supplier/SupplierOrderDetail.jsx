@@ -145,7 +145,7 @@ const SupplierOrderDetails = () => {
   const canCancelOrder = order.status === 'pending' || order.status === 'confirmed';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-8">
+    <div className="min-h-screen bg-slate-50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
@@ -173,38 +173,38 @@ const SupplierOrderDetails = () => {
         </div>
 
         {/* Order Status Card */}
-        <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl shadow-lg p-6 mb-6 text-white">
+        <div className="bg-indigo-700 rounded-2xl shadow-sm p-8 mb-8 text-white">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-blue-100 text-sm font-medium mb-1">Current Status</p>
-              <div className="flex items-center gap-3">
-                <span className={`px-4 py-2 rounded-lg text-sm font-bold border-2 ${getStatusColor(order.status)} bg-white`}>
+              <p className="text-indigo-100 text-xs uppercase tracking-wider font-semibold mb-2">Current Status</p>
+              <div className="flex items-center gap-4">
+                <span className={`px-4 py-2 rounded-xl text-sm font-bold border-2 ${getStatusColor(order.status)} bg-white ring-4 ring-indigo-500/20`}>
                   {order.status.toUpperCase()}
                 </span>
-                <span className="text-2xl font-bold">
-                  {order.status === 'delivered' ? '✓' : order.status === 'cancelled' ? '✗' : '⏳'}
+                <span className="text-3xl">
+                  {order.status === 'delivered' ? '✨' : order.status === 'cancelled' ? '🛑' : '🕒'}
                 </span>
               </div>
             </div>
             <div className="text-right">
-              <p className="text-blue-100 text-sm font-medium mb-1">Order Type</p>
-              <p className="text-xl font-bold">{order.orderType}</p>
+              <p className="text-indigo-100 text-xs uppercase tracking-wider font-semibold mb-2">Order Type</p>
+              <p className="text-2xl font-black tracking-tight">{order.orderType?.toUpperCase()}</p>
             </div>
           </div>
 
           {/* Progress Bar */}
           {order.status !== 'cancelled' && (
-            <div className="mt-4">
-              <div className="flex justify-between text-xs text-blue-100 mb-2">
+            <div className="mt-8">
+              <div className="flex justify-between text-[10px] uppercase tracking-widest text-indigo-200 font-bold mb-3">
                 <span>Pending</span>
                 <span>Confirmed</span>
                 <span>Processing</span>
                 <span>Shipped</span>
                 <span>Delivered</span>
               </div>
-              <div className="w-full bg-blue-400/30 rounded-full h-2">
+              <div className="w-full bg-white/10 rounded-full h-3 p-1">
                 <div
-                  className="bg-white h-2 rounded-full transition-all duration-500"
+                  className="bg-white h-full rounded-full transition-all duration-700 ease-out shadow-[0_0_10px_rgba(255,255,255,0.5)]"
                   style={{ width: `${getProgressPercentage(order.status)}%` }}
                 ></div>
               </div>
@@ -216,10 +216,12 @@ const SupplierOrderDetails = () => {
           {/* Left Column */}
           <div className="lg:col-span-2 space-y-6">
             {/* Order Items */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-4">
-                <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                  <HiDocumentText className="w-6 h-6" />
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="bg-slate-900 px-6 py-5">
+                <h2 className="text-lg font-bold text-white flex items-center gap-3">
+                  <div className="p-2 bg-slate-800 rounded-lg">
+                    <HiDocumentText className="w-5 h-5 text-indigo-400" />
+                  </div>
                   Order Items
                 </h2>
               </div>
@@ -267,10 +269,12 @@ const SupplierOrderDetails = () => {
             </div>
 
             {/* Payment Information */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-4">
-                <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                  <HiCurrencyRupee className="w-6 h-6" />
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="bg-emerald-600 px-6 py-5">
+                <h2 className="text-lg font-bold text-white flex items-center gap-3">
+                  <div className="p-2 bg-emerald-500 rounded-lg">
+                    <HiCurrencyRupee className="w-5 h-5" />
+                  </div>
                   Payment Information
                 </h2>
               </div>
@@ -286,8 +290,8 @@ const SupplierOrderDetails = () => {
                     <p className="text-sm text-gray-600 mb-1">Payment Status</p>
                     <span
                       className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${order.paymentStatus === 'completed'
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-yellow-100 text-yellow-800'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-yellow-100 text-yellow-800'
                         }`}
                     >
                       {order.paymentStatus?.toUpperCase()}
@@ -309,10 +313,12 @@ const SupplierOrderDetails = () => {
           {/* Right Column */}
           <div className="space-y-6">
             {/* Customer Information */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-4">
-                <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                  <HiUser className="w-6 h-6" />
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="bg-indigo-600 px-6 py-5">
+                <h2 className="text-lg font-bold text-white flex items-center gap-3">
+                  <div className="p-2 bg-indigo-500 rounded-lg">
+                    <HiUser className="w-5 h-5" />
+                  </div>
                   Customer Details
                 </h2>
               </div>
@@ -346,10 +352,12 @@ const SupplierOrderDetails = () => {
 
             {/* Delivery Address */}
             {order.shippingAddress && (
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                <div className="bg-gradient-to-r from-orange-600 to-red-600 px-6 py-4">
-                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                    <HiLocationMarker className="w-6 h-6" />
+              <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div className="bg-amber-600 px-6 py-5">
+                  <h2 className="text-lg font-bold text-white flex items-center gap-3">
+                    <div className="p-2 bg-amber-500 rounded-lg">
+                      <HiLocationMarker className="w-5 h-5" />
+                    </div>
                     Delivery Address
                   </h2>
                 </div>
@@ -368,35 +376,35 @@ const SupplierOrderDetails = () => {
             )}
 
             {/* Action Buttons */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-3">
-              <h2 className="text-lg font-bold text-gray-900 mb-4">Actions</h2>
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 space-y-4">
+              <h2 className="text-sm uppercase tracking-wider font-bold text-slate-400 mb-4">Available Actions</h2>
 
               {canUpdateStatus && (
                 <button
                   onClick={() => setShowUpdateModal(true)}
-                  className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  className="w-full flex items-center justify-center gap-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-xl transition-all shadow-md shadow-indigo-200 active:scale-[0.98]"
                 >
                   <HiCheckCircle className="w-5 h-5" />
-                  Update Status
+                  Update Order Status
                 </button>
               )}
 
               {canCancelOrder && (
                 <button
                   onClick={() => setShowCancelModal(true)}
-                  className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  className="w-full flex items-center justify-center gap-3 bg-white hover:bg-red-50 text-red-600 border-2 border-red-100 font-bold py-4 px-6 rounded-xl transition-all active:scale-[0.98]"
                 >
                   <HiX className="w-5 h-5" />
-                  Cancel Order
+                  Cancel This Order
                 </button>
               )}
 
               {!canUpdateStatus && !canCancelOrder && (
-                <div className="text-center py-4">
-                  <p className="text-gray-500 text-sm">
+                <div className="text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  <p className="text-slate-500 font-medium text-sm">
                     {order.status === 'delivered'
-                      ? '✓ Order completed successfully'
-                      : '✗ Order has been cancelled'}
+                      ? '✨ This order has been completed.'
+                      : '🛑 This order was cancelled.'}
                   </p>
                 </div>
               )}
@@ -419,14 +427,25 @@ const SupplierOrderDetails = () => {
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mb-4"
             >
               <option value="">Select Status</option>
-              {order.status === 'pending' && <option value="confirmed">Confirmed</option>}
-              {(order.status === 'pending' || order.status === 'confirmed') && (
-                <option value="processing">Processing</option>
+              {order.status === 'pending' && (
+                <>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="processing">Processing</option>
+                </>
               )}
-              {['pending', 'confirmed', 'processing'].includes(order.status) && (
-                <option value="shipped">Shipped</option>
+              {order.status === 'confirmed' && (
+                <>
+                  <option value="processing">Processing</option>
+                  <option value="shipped">Shipped</option>
+                </>
               )}
-              {['pending', 'confirmed', 'processing', 'shipped'].includes(order.status) && (
+              {order.status === 'processing' && (
+                <>
+                  <option value="shipped">Shipped</option>
+                  <option value="delivered">Delivered</option>
+                </>
+              )}
+              {order.status === 'shipped' && (
                 <option value="delivered">Delivered</option>
               )}
             </select>

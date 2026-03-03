@@ -27,7 +27,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   // ✅ Check if user role is allowed
   if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
     console.log(`⚠️ Unauthorized role: ${user.role}, allowed: ${allowedRoles.join(', ')}`);
-    
+
     // ✅ Redirect to appropriate dashboard based on user role
     const redirectPath = {
       'admin': '/admin/dashboard',
@@ -35,14 +35,14 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
       'retailer': '/retailer/dashboard',
       'customer': '/products'
     }[user.role] || '/';
-    
+
     return <Navigate to={redirectPath} replace />;
   }
 
   // ✅ Check if seller is approved (for supplier/retailer only)
   if ((user.role === 'supplier' || user.role === 'retailer') && !user.isApproved) {
     console.log('⚠️ User not approved yet');
-    
+
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
         <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8 text-center">
@@ -57,7 +57,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
             Account Pending Approval
           </h2>
           <p className="text-gray-600 mb-6">
-            Your {user.role} account is currently under review by our admin team. 
+            Your {user.role} account is currently under review by our admin team.
             You will be notified via email once your account is approved.
           </p>
           <p className="text-sm text-gray-500">

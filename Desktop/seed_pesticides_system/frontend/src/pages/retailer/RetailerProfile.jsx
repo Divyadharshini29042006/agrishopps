@@ -11,7 +11,7 @@ import api from '../../services/api';
 const RetailerProfile = () => {
   const { user, updateProfile } = useAuth();
   const { showSuccess, showError, showInfo } = useToast();
-  
+
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [profileData, setProfileData] = useState({
@@ -28,18 +28,18 @@ const RetailerProfile = () => {
       businessPhone: '',
       businessEmail: '',
       yearsInBusiness: '',
-      address: {
-        street: '',
-        city: '',
-        state: '',
-        pincode: '',
-        country: 'India',
-      },
       brandLogo: null,
+    },
+    address: {
+      street: '',
+      city: '',
+      state: '',
+      pincode: '',
+      country: 'India',
     },
     usageType: 'both',
   });
-  
+
   const [brandLogo, setBrandLogo] = useState(null);
   const [logoPreview, setLogoPreview] = useState('');
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
@@ -60,14 +60,14 @@ const RetailerProfile = () => {
           businessPhone: user.businessDetails?.businessPhone || '',
           businessEmail: user.businessDetails?.businessEmail || '',
           yearsInBusiness: user.businessDetails?.yearsInBusiness || '',
-          address: {
-            street: user.businessDetails?.address?.street || '',
-            city: user.businessDetails?.address?.city || '',
-            state: user.businessDetails?.address?.state || '',
-            pincode: user.businessDetails?.address?.pincode || '',
-            country: user.businessDetails?.address?.country || 'India',
-          },
           brandLogo: user.businessDetails?.brandLogo || null,
+        },
+        address: {
+          street: user.address || user.location?.address || '',
+          city: user.city || user.location?.city || '',
+          state: user.state || user.location?.state || '',
+          pincode: user.pincode || user.location?.pincode || '',
+          country: user.country || user.location?.country || 'India',
         },
         usageType: user.usageType || 'both',
       });
@@ -77,19 +77,22 @@ const RetailerProfile = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    
+
     if (name.includes('.')) {
       const keys = name.split('.');
       setProfileData(prev => {
-        const updated = { ...prev };
-        let current = updated;
-        
+        const newState = { ...prev };
+        let current = newState;
+
         for (let i = 0; i < keys.length - 1; i++) {
-          current = current[keys[i]];
+          const key = keys[i];
+          // Create a new object for this level to maintain immutability
+          current[key] = { ...current[key] };
+          current = current[key];
         }
-        
+
         current[keys[keys.length - 1]] = value;
-        return updated;
+        return newState;
       });
     } else {
       setProfileData(prev => ({
@@ -110,7 +113,7 @@ const RetailerProfile = () => {
         showError('Please upload an image file');
         return;
       }
-      
+
       setBrandLogo(file);
       setLogoPreview(URL.createObjectURL(file));
       showInfo('Logo ready to upload. Click "Upload Logo" to save.');
@@ -135,7 +138,7 @@ const RetailerProfile = () => {
       await updateProfile({ businessDetails: response.data.businessDetails });
       showSuccess('Brand logo uploaded successfully!');
       setBrandLogo(null);
-      
+
     } catch (error) {
       console.error('Logo upload error:', error);
       showError(error.response?.data?.message || 'Failed to upload logo');
@@ -150,17 +153,17 @@ const RetailerProfile = () => {
     try {
       setIsUploadingLogo(true);
       await api.delete('/brands/my-logo');
-      
-      await updateProfile({ 
-        businessDetails: { 
-          ...user.businessDetails, 
-          brandLogo: null 
-        } 
+
+      await updateProfile({
+        businessDetails: {
+          ...user.businessDetails,
+          brandLogo: null
+        }
       });
       setLogoPreview('');
       setBrandLogo(null);
       showSuccess('Brand logo deleted successfully');
-      
+
     } catch (error) {
       showError(error.response?.data?.message || 'Failed to delete logo');
     } finally {
@@ -170,16 +173,30 @@ const RetailerProfile = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     try {
       setLoading(true);
-      
-      const response = await api.put('/users/profile', profileData);
-      
+
+      const submitData = {
+        ...profileData,
+        location: {
+          address: profileData.address.street,
+          city: profileData.address.city,
+          state: profileData.address.state,
+          pincode: profileData.address.pincode,
+          country: profileData.address.country,
+        }
+      };
+
+      // Remove the local address object before sending
+      delete submitData.address;
+
+      const response = await api.put('/users/profile', submitData);
+
       await updateProfile(response.data.data);
       showSuccess('Profile updated successfully!');
       setEditing(false);
-      
+
     } catch (error) {
       console.error('Profile update error:', error);
       showError(error.response?.data?.message || 'Failed to update profile');
@@ -203,14 +220,14 @@ const RetailerProfile = () => {
         businessPhone: user.businessDetails?.businessPhone || '',
         businessEmail: user.businessDetails?.businessEmail || '',
         yearsInBusiness: user.businessDetails?.yearsInBusiness || '',
-        address: {
-          street: user.businessDetails?.address?.street || '',
-          city: user.businessDetails?.address?.city || '',
-          state: user.businessDetails?.address?.state || '',
-          pincode: user.businessDetails?.address?.pincode || '',
-          country: user.businessDetails?.address?.country || 'India',
-        },
         brandLogo: user.businessDetails?.brandLogo || null,
+      },
+      address: {
+        street: user.address || user.location?.address || '',
+        city: user.city || user.location?.city || '',
+        state: user.state || user.location?.state || '',
+        pincode: user.pincode || user.location?.pincode || '',
+        country: user.country || user.location?.country || 'India',
       },
       usageType: user.usageType || 'both',
     });
@@ -598,8 +615,8 @@ const RetailerProfile = () => {
                 </label>
                 <input
                   type="text"
-                  name="businessDetails.address.street"
-                  value={profileData.businessDetails.address.street}
+                  name="address.street"
+                  value={profileData.address.street}
                   onChange={handleInputChange}
                   disabled={!editing}
                   required
@@ -613,8 +630,8 @@ const RetailerProfile = () => {
                 </label>
                 <input
                   type="text"
-                  name="businessDetails.address.city"
-                  value={profileData.businessDetails.address.city}
+                  name="address.city"
+                  value={profileData.address.city}
                   onChange={handleInputChange}
                   disabled={!editing}
                   required
@@ -628,8 +645,8 @@ const RetailerProfile = () => {
                 </label>
                 <input
                   type="text"
-                  name="businessDetails.address.state"
-                  value={profileData.businessDetails.address.state}
+                  name="address.state"
+                  value={profileData.address.state}
                   onChange={handleInputChange}
                   disabled={!editing}
                   required
@@ -643,8 +660,8 @@ const RetailerProfile = () => {
                 </label>
                 <input
                   type="text"
-                  name="businessDetails.address.pincode"
-                  value={profileData.businessDetails.address.pincode}
+                  name="address.pincode"
+                  value={profileData.address.pincode}
                   onChange={handleInputChange}
                   disabled={!editing}
                   required
@@ -659,8 +676,8 @@ const RetailerProfile = () => {
                 </label>
                 <input
                   type="text"
-                  name="businessDetails.address.country"
-                  value={profileData.businessDetails.address.country}
+                  name="address.country"
+                  value={profileData.address.country}
                   onChange={handleInputChange}
                   disabled={!editing}
                   required
@@ -683,11 +700,10 @@ const RetailerProfile = () => {
             </div>
             <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
               <span className="text-gray-700 font-medium">Approval Status:</span>
-              <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                user?.isApproved
-                  ? 'bg-green-100 text-green-700'
-                  : 'bg-yellow-100 text-yellow-700'
-              }`}>
+              <span className={`px-3 py-1 rounded-full text-sm font-semibold ${user?.isApproved
+                ? 'bg-green-100 text-green-700'
+                : 'bg-yellow-100 text-yellow-700'
+                }`}>
                 {user?.isApproved ? 'Approved' : 'Pending Approval'}
               </span>
             </div>

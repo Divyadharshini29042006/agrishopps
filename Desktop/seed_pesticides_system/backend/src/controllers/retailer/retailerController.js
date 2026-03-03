@@ -22,58 +22,116 @@ export const getRetailerDashboardStats = async (req, res) => {
     const monthAgo = new Date(today);
     monthAgo.setMonth(monthAgo.getMonth() - 1);
 
-    // Get retailer's products (inventory)
-    const inventory = await Product.find({
-      seller: retailerId,
-      isActive: true,
-    });
-
-    // Get orders from customers
-    const allOrders = await Order.find({ seller: retailerId });
-    const todayOrders = await Order.find({
-      seller: retailerId,
-      createdAt: { $gte: today },
-    });
-    const weekOrders = await Order.find({
-      seller: retailerId,
-      createdAt: { $gte: weekAgo },
-    });
-    const monthOrders = await Order.find({
-      seller: retailerId,
-      createdAt: { $gte: monthAgo },
-    });
-
-    // Calculate revenue
-    const totalRevenue = allOrders.reduce((sum, order) => sum + order.totalAmount, 0);
-    const todayRevenue = todayOrders.reduce((sum, order) => sum + order.totalAmount, 0);
-    const weekRevenue = weekOrders.reduce((sum, order) => sum + order.totalAmount, 0);
-    const monthRevenue = monthOrders.reduce((sum, order) => sum + order.totalAmount, 0);
-
-    // Pending orders
-    const pendingOrders = allOrders.filter(o => o.status === 'pending').length;
-
-    // Low stock products
-    const lowStockProducts = inventory.filter(p => p.stock <= p.lowStockThreshold);
-
-    // Expiring soon products (within 7 days)
     const sevenDaysFromNow = new Date();
     sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
-    
-    const expiringProducts = inventory.filter(p => 
-      p.hasExpiry && 
-      p.expiryDate && 
-      new Date(p.expiryDate) <= sevenDaysFromNow &&
-      new Date(p.expiryDate) >= today
-    );
 
-    // Expired products
-    const expiredProducts = inventory.filter(p =>
-      p.hasExpiry &&
-      p.expiryDate &&
-      new Date(p.expiryDate) < today
-    );
+    // ✅ OPTIMIZED: Combined aggregation for all order/revenue stats
+    const orderResults = await Order.aggregate([
+      { $match: { seller: retailerId } },
+      {
+        $facet: {
+          totals: [
+            {
+              $group: {
+                _id: null,
+                totalCount: { $sum: 1 },
+                totalRevenue: { $sum: '$totalAmount' },
+                pendingCount: {
+                  $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] }
+                }
+              }
+            }
+          ],
+          today: [
+            { $match: { createdAt: { $gte: today } } },
+            { $group: { _id: null, count: { $sum: 1 }, revenue: { $sum: '$totalAmount' } } }
+          ],
+          week: [
+            { $match: { createdAt: { $gte: weekAgo } } },
+            { $group: { _id: null, count: { $sum: 1 }, revenue: { $sum: '$totalAmount' } } }
+          ],
+          month: [
+            { $match: { createdAt: { $gte: monthAgo } } },
+            { $group: { _id: null, count: { $sum: 1 }, revenue: { $sum: '$totalAmount' } } }
+          ]
+        }
+      }
+    ]);
 
-    // Top selling products
+    const orderStats = orderResults[0];
+
+    // ✅ OPTIMIZED: Combined aggregation for inventory stats
+    const inventoryStatsResult = await Product.aggregate([
+      { $match: { seller: retailerId, isActive: true } },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          lowStock: {
+            $sum: { $cond: [{ $lte: ['$stock', '$lowStockThreshold'] }, 1, 0] }
+          },
+          expiring: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ['$hasExpiry', true] },
+                    { $lte: ['$expiryDate', sevenDaysFromNow] },
+                    { $gte: ['$expiryDate', today] }
+                  ]
+                },
+                1,
+                0
+              ]
+            }
+          },
+          expired: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ['$hasExpiry', true] },
+                    { $lt: ['$expiryDate', today] }
+                  ]
+                },
+                1,
+                0
+              ]
+            }
+          }
+        }
+      }
+    ]);
+
+    const invStats = inventoryStatsResult[0] || {
+      total: 0,
+      lowStock: 0,
+      expiring: 0,
+      expired: 0
+    };
+
+    // Fetch alert details (limited to 5 each)
+    const lowStockDetails = await Product.find({
+      seller: retailerId,
+      isActive: true,
+      $expr: { $lte: ['$stock', '$lowStockThreshold'] }
+    }).limit(5).select('name stock lowStockThreshold');
+
+    const expiringDetails = await Product.find({
+      seller: retailerId,
+      isActive: true,
+      hasExpiry: true,
+      expiryDate: { $lte: sevenDaysFromNow, $gte: today }
+    }).limit(5).select('name expiryDate');
+
+    const expiredDetails = await Product.find({
+      seller: retailerId,
+      isActive: true,
+      hasExpiry: true,
+      expiryDate: { $lt: today }
+    }).limit(5).select('name expiryDate');
+
+    // Top products
     const topProducts = await Product.find({
       seller: retailerId,
       isActive: true,
@@ -82,48 +140,54 @@ export const getRetailerDashboardStats = async (req, res) => {
       .limit(5)
       .select('name soldQuantity pricing.finalPrice images');
 
-    // Recent activity
+    // Recent orders
     const recentOrders = await Order.find({ seller: retailerId })
       .sort({ createdAt: -1 })
       .limit(5)
       .populate('customer', 'name email');
 
+    // Recent purchases
+    const recentPurchases = await Order.find({ customer: retailerId })
+      .sort({ updatedAt: -1 })
+      .limit(5)
+      .populate('seller', 'name businessName');
+
     res.status(200).json({
       success: true,
       data: {
         inventory: {
-          total: inventory.length,
-          lowStock: lowStockProducts.length,
-          expiring: expiringProducts.length,
-          expired: expiredProducts.length,
+          total: invStats.total,
+          lowStock: invStats.lowStock,
+          expiring: invStats.expiring,
+          expired: invStats.expired,
         },
         orders: {
-          total: allOrders.length,
-          pending: pendingOrders,
-          today: todayOrders.length,
-          week: weekOrders.length,
-          month: monthOrders.length,
+          total: orderStats.totals[0]?.totalCount || 0,
+          pending: orderStats.totals[0]?.pendingCount || 0,
+          today: orderStats.today[0]?.count || 0,
+          week: orderStats.week[0]?.count || 0,
+          month: orderStats.month[0]?.count || 0,
         },
         revenue: {
-          total: totalRevenue,
-          today: todayRevenue,
-          week: weekRevenue,
-          month: monthRevenue,
+          total: orderStats.totals[0]?.totalRevenue || 0,
+          today: orderStats.today[0]?.revenue || 0,
+          week: orderStats.week[0]?.revenue || 0,
+          month: orderStats.month[0]?.revenue || 0,
         },
         alerts: {
-          lowStockProducts: lowStockProducts.slice(0, 5).map(p => ({
+          lowStockProducts: lowStockDetails.map(p => ({
             id: p._id,
             name: p.name,
             stock: p.stock,
             threshold: p.lowStockThreshold,
           })),
-          expiringProducts: expiringProducts.slice(0, 5).map(p => ({
+          expiringProducts: expiringDetails.map(p => ({
             id: p._id,
             name: p.name,
             expiryDate: p.expiryDate,
             daysLeft: Math.ceil((new Date(p.expiryDate) - today) / (1000 * 60 * 60 * 24)),
           })),
-          expiredProducts: expiredProducts.slice(0, 5).map(p => ({
+          expiredProducts: expiredDetails.map(p => ({
             id: p._id,
             name: p.name,
             expiryDate: p.expiryDate,
@@ -131,6 +195,7 @@ export const getRetailerDashboardStats = async (req, res) => {
         },
         topProducts,
         recentOrders,
+        recentPurchases,
       },
     });
   } catch (error) {
@@ -150,51 +215,56 @@ export const getRetailerDashboardStats = async (req, res) => {
  */
 export const getRetailerInventory = async (req, res) => {
   try {
-    const { status, search, sortBy } = req.query;
+    const { status, search, sortBy, page = 1, limit = 10 } = req.query;
     const retailerId = req.user._id;
 
-    let query = {
-      seller: retailerId,
-      isActive: true,
-    };
+    const query = { seller: retailerId };
 
     // Filter by status
-    if (status === 'low_stock') {
-      query = { ...query, $expr: { $lte: ['$stock', '$lowStockThreshold'] } };
-    } else if (status === 'expiring') {
-      const sevenDaysFromNow = new Date();
-      sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
-      query.hasExpiry = true;
-      query.expiryDate = { $lte: sevenDaysFromNow, $gte: new Date() };
-    } else if (status === 'expired') {
-      query.hasExpiry = true;
-      query.expiryDate = { $lt: new Date() };
+    if (status && status !== 'all') {
+      if (status === 'isActive') query.isActive = true;
+      else if (status === 'isInactive') query.isActive = false;
+      else query.approvalStatus = status;
     }
 
-    // Search by name
+    // Search
     if (search) {
       query.name = { $regex: search, $options: 'i' };
     }
 
     // Sort options
-    let sortOptions = {};
-    if (sortBy === 'stock_asc') {
-      sortOptions = { stock: 1 };
-    } else if (sortBy === 'stock_desc') {
-      sortOptions = { stock: -1 };
-    } else if (sortBy === 'expiry_asc') {
-      sortOptions = { expiryDate: 1 };
-    } else {
-      sortOptions = { createdAt: -1 };
+    let sortOptions = { createdAt: -1 };
+    if (sortBy) {
+      switch (sortBy) {
+        case 'price_asc': sortOptions = { 'pricing.finalPrice': 1 }; break;
+        case 'price_desc': sortOptions = { 'pricing.finalPrice': -1 }; break;
+        case 'stock_asc': sortOptions = { stock: 1 }; break;
+        case 'stock_desc': sortOptions = { stock: -1 }; break;
+        case 'created_asc': sortOptions = { createdAt: 1 }; break;
+        case 'created_desc': sortOptions = { createdAt: -1 }; break;
+        default: sortOptions = { createdAt: -1 };
+      }
     }
+
+    const skip = (Number(page) - 1) * Number(limit);
 
     const products = await Product.find(query)
       .sort(sortOptions)
+      .skip(skip)
+      .limit(Number(limit))
       .populate('category.main category.sub category.type', 'name');
+
+    const total = await Product.countDocuments(query);
 
     res.status(200).json({
       success: true,
       data: products,
+      pagination: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        pages: Math.ceil(total / Number(limit))
+      }
     });
   } catch (error) {
     console.error('Get retailer inventory error:', error);
@@ -346,6 +416,15 @@ export const purchaseFromSupplier = async (req, res) => {
       });
     }
 
+    // ✅ NEW: Bulk minimum quantity validation
+    const minQty = product.bulkMinQuantity || 100;
+    if (quantity < minQty) {
+      return res.status(400).json({
+        success: false,
+        message: `Wholesale orders require a minimum quantity of ${minQty} ${product.unit}.`,
+      });
+    }
+
     // Check stock availability
     if (product.stock < quantity) {
       return res.status(400).json({
@@ -384,6 +463,13 @@ export const purchaseFromSupplier = async (req, res) => {
       totalAmount: product.pricing.finalPrice * quantity,
       customerNote: notes,
     });
+
+    // ✅ FLAG LARGE ORDERS: Log or flag large orders for review if above threshold
+    const bulkThreshold = product.bulkOrder?.minQuantity || 100;
+    if (quantity >= bulkThreshold) {
+      console.log(`📢 LARGE ORDER DETECTED: Retailer ${req.user.name} ordered ${quantity} units (Threshold: ${bulkThreshold})`);
+      // Future: Set a flag on the order record for priority/review
+    }
 
     // Update supplier's product stock
     product.stock -= quantity;

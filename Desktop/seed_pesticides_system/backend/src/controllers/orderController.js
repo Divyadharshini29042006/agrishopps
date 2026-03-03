@@ -3,6 +3,8 @@ import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Cart from '../models/Cart.js';
 import Notification from '../models/Notification.js';
+import { sendOrderStatusUpdateEmail } from '../services/emailService.js';
+import User from '../models/User.js';
 
 /**
  * @desc    Create new order from cart
@@ -27,9 +29,9 @@ export const createOrder = async (req, res) => {
     }
 
     // Validate delivery address
-    if (!deliveryAddress || !deliveryAddress.fullName || !deliveryAddress.phone || 
-        !deliveryAddress.addressLine1 || !deliveryAddress.city || 
-        !deliveryAddress.state || !deliveryAddress.pincode) {
+    if (!deliveryAddress || !deliveryAddress.fullName || !deliveryAddress.phone ||
+      !deliveryAddress.addressLine1 || !deliveryAddress.city ||
+      !deliveryAddress.state || !deliveryAddress.pincode) {
       return res.status(400).json({
         success: false,
         message: 'Complete delivery address is required'
@@ -42,7 +44,7 @@ export const createOrder = async (req, res) => {
 
     for (const item of items) {
       const product = await Product.findById(item.product);
-      
+
       if (!product) {
         return res.status(404).json({
           success: false,
@@ -150,13 +152,26 @@ export const createOrder = async (req, res) => {
  */
 export const getMyOrders = async (req, res) => {
   try {
+    const { page = 1, limit = 10 } = req.query;
+    const skip = (Number(page) - 1) * Number(limit);
+
     const orders = await Order.find({ customer: req.user._id })
       .populate('items.product', 'name images')
-      .sort('-createdAt');
+      .sort('-createdAt')
+      .skip(skip)
+      .limit(Number(limit));
+
+    const total = await Order.countDocuments({ customer: req.user._id });
 
     res.status(200).json({
       success: true,
-      data: orders
+      data: orders,
+      pagination: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        pages: Math.ceil(total / Number(limit))
+      }
     });
   } catch (error) {
     console.error('Get my orders error:', error);
@@ -189,7 +204,7 @@ export const getOrderById = async (req, res) => {
 
     // Check if user has permission to view this order
     const isCustomer = order.customer._id.toString() === req.user._id.toString();
-    const isSeller = order.items.some(item => 
+    const isSeller = order.items.some(item =>
       item.seller._id.toString() === req.user._id.toString()
     );
     const isAdmin = req.user.role === 'admin';
@@ -222,16 +237,29 @@ export const getOrderById = async (req, res) => {
  */
 export const getSellerOrders = async (req, res) => {
   try {
+    const { page = 1, limit = 10 } = req.query;
+    const skip = (Number(page) - 1) * Number(limit);
+
     const orders = await Order.find({
       'items.seller': req.user._id
     })
       .populate('customer', 'name email phone')
       .populate('items.product', 'name images')
-      .sort('-createdAt');
+      .sort('-createdAt')
+      .skip(skip)
+      .limit(Number(limit));
+
+    const total = await Order.countDocuments({ 'items.seller': req.user._id });
 
     res.status(200).json({
       success: true,
-      data: orders
+      data: orders,
+      pagination: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        pages: Math.ceil(total / Number(limit))
+      }
     });
   } catch (error) {
     console.error('Get seller orders error:', error);
@@ -269,7 +297,7 @@ export const updateOrderStatus = async (req, res) => {
     }
 
     // Check permission
-    const isSeller = order.items.some(item => 
+    const isSeller = order.items.some(item =>
       item.seller.toString() === req.user._id.toString()
     );
     const isAdmin = req.user.role === 'admin';
@@ -323,6 +351,22 @@ export const updateOrderStatus = async (req, res) => {
         relatedOrder: order._id,
         priority: 'medium'
       });
+
+      // Send Email Notification
+      try {
+        const customer = await User.findById(order.customer).select('name email');
+        if (customer) {
+          await sendOrderStatusUpdateEmail(
+            customer.email,
+            customer.name,
+            order.orderNumber,
+            status,
+            trackingNumber
+          );
+        }
+      } catch (emailError) {
+        console.error('Error sending order status email:', emailError);
+      }
     }
 
     res.status(200).json({
@@ -379,7 +423,7 @@ export const cancelOrder = async (req, res) => {
     // Restore stock
     for (const item of order.items) {
       await Product.findByIdAndUpdate(item.product, {
-        $inc: { 
+        $inc: {
           stock: item.quantity,
           soldQuantity: -item.quantity
         }
@@ -390,7 +434,7 @@ export const cancelOrder = async (req, res) => {
     order.cancelledAt = new Date();
     order.cancelledBy = req.user._id;
     order.cancellationReason = reason || 'Cancelled by customer';
-    
+
     order.statusHistory.push({
       status: 'cancelled',
       updatedBy: req.user._id,
@@ -414,11 +458,51 @@ export const cancelOrder = async (req, res) => {
   }
 };
 
+/**
+ * @desc    Get all orders (Admin only)
+ * @route   GET /api/admin/orders
+ * @access  Private (Admin)
+ */
+export const getAllOrders = async (req, res) => {
+  try {
+    const { page = 1, limit = 20 } = req.query;
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const orders = await Order.find()
+      .populate('customer', 'name email phone')
+      .populate('items.product', 'name images')
+      .sort('-createdAt')
+      .skip(skip)
+      .limit(Number(limit));
+
+    const total = await Order.countDocuments();
+
+    res.status(200).json({
+      success: true,
+      data: orders,
+      pagination: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        pages: Math.ceil(total / Number(limit))
+      }
+    });
+  } catch (error) {
+    console.error('Get all orders error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching all orders',
+      error: error.message
+    });
+  }
+};
+
 export default {
   createOrder,
   getMyOrders,
   getOrderById,
   getSellerOrders,
   updateOrderStatus,
-  cancelOrder
+  cancelOrder,
+  getAllOrders
 };

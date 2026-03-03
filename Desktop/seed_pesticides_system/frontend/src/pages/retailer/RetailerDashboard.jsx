@@ -15,14 +15,14 @@ import StockAlert from '../../components/retailer/StockAlert';
 const RetailerDashboard = () => {
   const { user } = useAuth();
   const { showSuccess, showError } = useToast();
-  
+
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     fetchDashboardData();
-    
+
     // Check for expiry alerts every hour
     const interval = setInterval(() => {
       checkExpiryAlerts();
@@ -130,44 +130,63 @@ const RetailerDashboard = () => {
         </div>
 
         {/* Alert Banners */}
-        {(stats?.alerts?.lowStockProducts?.length > 0 ||
-          stats?.alerts?.expiringProducts?.length > 0 ||
-          stats?.alerts?.expiredProducts?.length > 0) && (
-          <div className="mb-8 space-y-4">
-            {/* Expired Products Alert */}
-            {stats.alerts.expiredProducts?.length > 0 && (
-              <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg">
-                <div className="flex items-start">
-                  <HiExclamationCircle className="w-6 h-6 text-red-600 mt-0.5" />
-                  <div className="ml-3 flex-1">
-                    <h3 className="text-sm font-semibold text-red-800">
-                      {stats.alerts.expiredProducts.length} Product{stats.alerts.expiredProducts.length !== 1 ? 's' : ''} Expired
-                    </h3>
-                    <p className="text-sm text-red-700 mt-1">
-                      These products have passed their expiry date and should be removed from inventory.
-                    </p>
-                    <Link
-                      to="/retailer/inventory?status=expired"
-                      className="text-sm font-medium text-red-800 underline mt-2 inline-block"
-                    >
-                      View Expired Products →
-                    </Link>
-                  </div>
+        <div className="mb-8 space-y-4">
+          {/* Pending Orders Alert */}
+          {stats.orders?.pending > 0 && (
+            <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg shadow-sm animate-pulse">
+              <div className="flex items-start">
+                <HiClock className="w-6 h-6 text-red-600 mt-0.5" />
+                <div className="ml-3 flex-1">
+                  <h3 className="text-sm font-semibold text-red-800">
+                    {stats.orders.pending} New Order{stats.orders.pending !== 1 ? 's' : ''} Pending!
+                  </h3>
+                  <p className="text-sm text-red-700 mt-1">
+                    Customers have placed new orders that require your attention.
+                  </p>
+                  <Link
+                    to="/retailer/orders?status=pending"
+                    className="text-sm font-bold text-red-800 underline mt-2 inline-block hover:text-red-900"
+                  >
+                    Process Pending Orders →
+                  </Link>
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Expiring Soon Alert */}
-            {stats.alerts.expiringProducts?.length > 0 && (
-              <ExpiryAlert products={stats.alerts.expiringProducts} />
-            )}
+          {/* Expired Products Alert */}
+          {stats.alerts?.expiredProducts?.length > 0 && (
+            <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg">
+              <div className="flex items-start">
+                <HiExclamationCircle className="w-6 h-6 text-red-600 mt-0.5" />
+                <div className="ml-3 flex-1">
+                  <h3 className="text-sm font-semibold text-red-800">
+                    {stats.alerts.expiredProducts.length} Product{stats.alerts.expiredProducts.length !== 1 ? 's' : ''} Expired
+                  </h3>
+                  <p className="text-sm text-red-700 mt-1">
+                    These products have passed their expiry date and should be removed from inventory.
+                  </p>
+                  <Link
+                    to="/retailer/inventory?status=expired"
+                    className="text-sm font-medium text-red-800 underline mt-2 inline-block"
+                  >
+                    View Expired Products →
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
 
-            {/* Low Stock Alert */}
-            {stats.alerts.lowStockProducts?.length > 0 && (
-              <StockAlert products={stats.alerts.lowStockProducts} />
-            )}
-          </div>
-        )}
+          {/* Expiring Soon Alert */}
+          {stats.alerts?.expiringProducts?.length > 0 && (
+            <ExpiryAlert products={stats.alerts.expiringProducts} />
+          )}
+
+          {/* Low Stock Alert */}
+          {stats.alerts?.lowStockProducts?.length > 0 && (
+            <StockAlert products={stats.alerts.lowStockProducts} />
+          )}
+        </div>
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -314,11 +333,11 @@ const RetailerDashboard = () => {
             </div>
           )}
 
-          {/* Recent Orders */}
+          {/* Recent Customer Orders */}
           {stats?.recentOrders?.length > 0 && (
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-semibold text-gray-900">Recent Orders</h2>
+                <h2 className="text-xl font-semibold text-gray-900">Recent Customer Orders</h2>
                 <Link
                   to="/retailer/orders"
                   className="text-blue-600 hover:text-blue-700 text-sm font-medium"
@@ -333,11 +352,10 @@ const RetailerDashboard = () => {
                     to={`/retailer/orders/${order._id}`}
                     className="flex items-center gap-4 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                   >
-                    <div className={`p-2 rounded-lg ${
-                      order.status === 'pending' ? 'bg-yellow-100' :
+                    <div className={`p-2 rounded-lg ${order.status === 'pending' ? 'bg-yellow-100' :
                       order.status === 'delivered' ? 'bg-green-100' :
-                      'bg-blue-100'
-                    }`}>
+                        'bg-blue-100'
+                      }`}>
                       {order.status === 'pending' ? (
                         <HiClock className="w-5 h-5 text-yellow-600" />
                       ) : order.status === 'delivered' ? (
@@ -359,11 +377,10 @@ const RetailerDashboard = () => {
                         {order.customer?.name} • {new Date(order.createdAt).toLocaleDateString()}
                       </p>
                     </div>
-                    <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                      order.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                    <span className={`text-xs font-semibold px-2 py-1 rounded-full ${order.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
                       order.status === 'delivered' ? 'bg-green-100 text-green-700' :
-                      'bg-blue-100 text-blue-700'
-                    }`}>
+                        'bg-blue-100 text-blue-700'
+                      }`}>
                       {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
                     </span>
                   </Link>
@@ -372,6 +389,60 @@ const RetailerDashboard = () => {
             </div>
           )}
         </div>
+
+        {/* Recent Purchases from Suppliers */}
+        {stats?.recentPurchases?.length > 0 && (
+          <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-semibold text-gray-900">Recent Purchases from Suppliers</h2>
+              <Link
+                to="/retailer/inventory"
+                className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+              >
+                Browse Inventory →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {stats.recentPurchases.map((purchase) => (
+                <Link
+                  key={purchase._id}
+                  to={`/retailer/orders/${purchase._id}`}
+                  className="flex items-center gap-4 p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  <div className={`p-2 rounded-lg ${purchase.status === 'pending' ? 'bg-yellow-100' :
+                    purchase.status === 'delivered' ? 'bg-green-100' :
+                      'bg-blue-100'
+                    }`}>
+                    {purchase.status === 'pending' ? (
+                      <HiClock className="w-5 h-5 text-yellow-600" />
+                    ) : purchase.status === 'delivered' ? (
+                      <HiCheckCircle className="w-5 h-5 text-green-600" />
+                    ) : (
+                      <HiTruck className="w-5 h-5 text-blue-600" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-gray-900 text-sm truncate">
+                      {purchase.orderNumber}
+                    </p>
+                    <p className="text-xs text-gray-600 mt-0.5 truncate">
+                      {purchase.seller?.businessName || purchase.seller?.name}
+                    </p>
+                    <div className="flex items-center justify-between mt-2">
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${purchase.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                        purchase.status === 'delivered' ? 'bg-green-100 text-green-700' :
+                          'bg-blue-100 text-blue-700'
+                        }`}>
+                        {purchase.status}
+                      </span>
+                      <span className="text-xs font-bold text-gray-900">₹{purchase.totalAmount}</span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

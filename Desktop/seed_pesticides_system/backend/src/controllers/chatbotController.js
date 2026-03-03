@@ -2,54 +2,112 @@
 import { processChatbotQuery, SUPPORTED_LANGUAGES } from '../utils/chatbotRules.js';
 import { getCurrentSeason, getCropsForSeason } from '../utils/seasonalData.js';
 import Product from '../models/Product.js';
+import Disease from '../models/Disease.js';
+import PesticideUsage from '../models/PesticideUsage.js';
+import Order from '../models/Order.js';
 
 /**
- * @desc    Handle chatbot query
- * @route   POST /api/chatbot/query
- * @access  Public
+ * @desc    Handle chatbot query (Rule-based NLP)
+ * @route   POST /api/chatbot/message
+ * @access  Public (Order tracking requires auth)
  */
-export const handleQuery = async (req, res) => {
+export const handleMessage = async (req, res) => {
   try {
-    const { query, language = 'en' } = req.body;
+    const { message, language = 'en' } = req.body;
+    const userId = req.user ? req.user._id : null;
 
-    if (!query || query.trim().length === 0) {
+    if (!message || message.trim().length === 0) {
       return res.status(400).json({
         success: false,
-        message: 'Query is required',
+        message: 'Message is required',
       });
     }
 
-    // Validate language
-    if (!SUPPORTED_LANGUAGES.includes(language)) {
-      return res.status(400).json({
-        success: false,
-        message: `Unsupported language. Supported: ${SUPPORTED_LANGUAGES.join(', ')}`,
-      });
+    const lowerMessage = message.toLowerCase().trim();
+    let response = {
+      message: "I'm not sure I understood that. Could you please rephrase? You can ask about crop diseases, pesticide recommendations, dosage calculations, or your orders.",
+      intent: 'unknown',
+      data: null
+    };
+
+    // 1. Order Tracking (Requires userId from JWT)
+    if (lowerMessage.includes('order') || lowerMessage.includes('status') || lowerMessage.includes('track')) {
+      if (!userId) {
+        response.message = "Please log in to track your orders.";
+        response.intent = 'order_tracking';
+      } else {
+        const orders = await Order.find({ customer: userId })
+          .sort({ createdAt: -1 })
+          .limit(3)
+          .select('orderNumber status totalAmount createdAt');
+
+        if (orders.length > 0) {
+          const orderDetails = orders.map(o => `Order #${o.orderNumber}: ${o.status.toUpperCase()} (${new Date(o.createdAt).toLocaleDateString()})`).join('\n');
+          response.message = `Here are your recent orders:\n${orderDetails}`;
+          response.intent = 'order_tracking';
+          response.data = orders;
+        } else {
+          response.message = "I couldn't find any recent orders for you.";
+          response.intent = 'order_tracking';
+        }
+      }
     }
+    // 2. Dosage Calculation
+    else if (lowerMessage.includes('acre') || lowerMessage.includes('dosage') || lowerMessage.includes('how much')) {
+      const acreRegex = /(\d+(?:\.\d+)?)\s*acre/i;
+      const match = lowerMessage.match(acreRegex);
 
-    // Process the query
-    const response = processChatbotQuery(query, language);
+      if (match) {
+        const acreage = parseFloat(match[1]);
+        // Find a pesticide in the message to calculate specifically, else give generic info
+        const pesticides = await PesticideUsage.find();
+        let matchedPesticide = pesticides.find(p => lowerMessage.includes(p.pesticideName.toLowerCase()));
 
-    // If intent is seasonal_query, add context with current season crops
-    if (response.intent === 'seasonal_query') {
-      const currentSeason = getCurrentSeason();
-      const crops = getCropsForSeason(currentSeason);
-      
-      response.context = {
-        season: currentSeason,
-        crops: crops.slice(0, 10),
-      };
+        if (matchedPesticide) {
+          const totalDosage = (matchedPesticide.dosagePerAcre * acreage).toFixed(2);
+          response.message = `For ${acreage} acres, you will need approximately ${totalDosage} units of ${matchedPesticide.pesticideName}.\n\nSafety Instruction: ${matchedPesticide.safetyInstructions}`;
+          response.intent = 'dosage_calculation';
+        } else {
+          response.message = `I see you're asking about ${acreage} acres. To calculate the dosage, please let me know which pesticide you're using (e.g., "Dosage for 5 acres of Chlorpyrifos").`;
+          response.intent = 'dosage_calculation';
+        }
+      } else {
+        response.message = "Please specify the number of acres for dosage calculation (e.g., '5 acres').";
+        response.intent = 'dosage_calculation';
+      }
+    }
+    // 3. Disease Identification / Pesticide Recommendation
+    else {
+      // Split message into keywords
+      const keywords = lowerMessage.split(/\s+/).filter(k => k.length > 3);
+
+      // Try to find disease by symptoms
+      const diseases = await Disease.find({
+        symptomsKeywords: { $in: keywords }
+      });
+
+      if (diseases.length > 0) {
+        const disease = diseases[0]; // Take the first match for simplicity
+        response.message = `Detected Disease: ${disease.diseaseName}\n\nRecommended Pesticide: ${disease.pesticide}\nDosage: ${disease.dosagePerLitre} per litre\nSolution: ${disease.solution}`;
+        response.intent = 'disease_identification';
+        response.data = disease;
+      } else {
+        // Fallback to legacy rule-based processing
+        const fallbackResponse = processChatbotQuery(message, language);
+        response.message = fallbackResponse.message;
+        response.intent = fallbackResponse.intent;
+      }
     }
 
     res.status(200).json({
       success: true,
-      data: response,
+      ...response
     });
   } catch (error) {
-    console.error('Chatbot query error:', error);
+    console.error('Chatbot error:', error);
     res.status(500).json({
       success: false,
-      message: 'Error processing query',
+      message: 'Error processing message',
       error: error.message,
     });
   }
@@ -158,7 +216,7 @@ export const getSupportedLanguages = async (req, res) => {
 };
 
 export default {
-  handleQuery,
+  handleMessage,
   getRecommendations,
   getChatHistory,
   getSupportedLanguages,

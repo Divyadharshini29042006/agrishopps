@@ -5,6 +5,7 @@ import { HiSearch, HiFilter, HiX, HiChevronDown, HiChevronUp } from 'react-icons
 import ProductCard from '../../components/ProductCard';
 import api from '../../services/api';
 import { useLanguage } from '../../hooks/useLanguage';
+import Skeleton from '../../components/Skeleton';
 
 const Products = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -67,7 +68,9 @@ const Products = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    fetchProducts();
+    const controller = new AbortController();
+    fetchProducts(controller.signal);
+    return () => controller.abort();
   }, [selectedCategory, searchQuery, sortBy, priceRange, selectedBrands, page]);
 
   const fetchCategoryTree = async () => {
@@ -117,12 +120,12 @@ const Products = () => {
     }
   };
 
-  const fetchProducts = async () => {
+  const fetchProducts = async (signal) => {
     try {
       setLoading(true);
       const params = {
         page,
-        limit: 12,
+        limit: 15, // Slightly increased limit for better grid filling
       };
 
       // ✅ FIX: Proper category filtering using category slug
@@ -139,7 +142,7 @@ const Products = () => {
 
       console.log('Fetching products with params:', params); // Debug
 
-      const response = await api.get('/products', { params });
+      const response = await api.get('/products', { params, signal });
 
       if (response.data.success) {
         setProducts(response.data.data || []);
@@ -452,11 +455,15 @@ const Products = () => {
           {/* Loading State */}
           {loading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
-              {[...Array(12)].map((_, i) => (
-                <div key={i} className="bg-white rounded-lg border border-gray-200 p-4 animate-pulse">
-                  <div className="aspect-square bg-gray-200 rounded-lg mb-4"></div>
-                  <div className="h-4 bg-gray-200 rounded mb-2"></div>
-                  <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+              {[...Array(10)].map((_, i) => (
+                <div key={i} className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+                  <Skeleton variant="rectangular" height="180px" className="rounded-xl" />
+                  <Skeleton width="80%" height="1.2rem" />
+                  <Skeleton width="40%" height="1rem" />
+                  <div className="flex justify-between items-center pt-2">
+                    <Skeleton width="60px" height="1.5rem" />
+                    <Skeleton width="32px" height="32px" variant="circular" />
+                  </div>
                 </div>
               ))}
             </div>

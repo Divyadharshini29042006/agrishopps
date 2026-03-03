@@ -4,6 +4,7 @@ import Order from '../../models/Order.js';
 import Product from '../../models/Product.js';
 import Notification from '../../models/Notification.js';
 import User from '../../models/User.js';
+import { sendOrderStatusUpdateEmail } from '../../services/emailService.js';
 
 /**
  * @desc    Get retailer's received orders from customers
@@ -29,9 +30,9 @@ export const getRetailerOrders = async (req, res) => {
       const customers = await User.find({
         name: { $regex: search, $options: 'i' },
       }).select('_id');
-      
+
       const customerIds = customers.map(c => c._id);
-      
+
       query.$or = [
         { orderNumber: { $regex: search, $options: 'i' } },
         { customer: { $in: customerIds } },
@@ -120,9 +121,9 @@ export const getRetailerPurchases = async (req, res) => {
         name: { $regex: search, $options: 'i' },
         role: { $in: ['supplier', 'retailer'] }, // Can buy from both
       }).select('_id');
-      
+
       const supplierIds = suppliers.map(s => s._id);
-      
+
       query.$or = [
         { orderNumber: { $regex: search, $options: 'i' } },
         { seller: { $in: supplierIds } },
@@ -313,7 +314,7 @@ export const updateOrderStatus = async (req, res) => {
 
     // Update order
     order.status = status;
-    
+
     if (trackingNumber) {
       order.trackingNumber = trackingNumber;
     }
@@ -389,6 +390,19 @@ export const updateOrderStatus = async (req, res) => {
       actionText: 'View Order',
     });
 
+    // Send Email Notification
+    try {
+      await sendOrderStatusUpdateEmail(
+        order.customer.email,
+        order.customer.name,
+        order.orderNumber,
+        status,
+        trackingNumber
+      );
+    } catch (emailError) {
+      console.error('Error sending order status email:', emailError);
+    }
+
     res.status(200).json({
       success: true,
       message: `Order status updated to ${status}`,
@@ -455,6 +469,66 @@ export const confirmPurchaseDelivery = async (req, res) => {
       updatedBy: retailerId,
       note: note || 'Delivery confirmed by buyer',
     });
+
+    // ✅ STOCK MIGRATION: Add purchased items to Retailer's inventory
+    for (const item of purchase.items) {
+      const supplierProduct = await Product.findById(item.product);
+      if (!supplierProduct) continue;
+
+      // Check if retailer already has this product (match by name and category)
+      let retailerProduct = await Product.findOne({
+        seller: retailerId,
+        name: supplierProduct.name,
+        'category.main': supplierProduct.category.main,
+        'category.sub': supplierProduct.category.sub,
+      });
+
+      if (retailerProduct) {
+        // Update existing product stock
+        retailerProduct.stock += item.quantity;
+        // If variants exist, we'd need more complex matching, 
+        // but for now we update the main stock and default variant
+        if (retailerProduct.variants && retailerProduct.variants.length > 0) {
+          const defVariant = retailerProduct.variants.find(v => v.isDefault) || retailerProduct.variants[0];
+          defVariant.stock += item.quantity;
+        }
+        await retailerProduct.save();
+      } else {
+        // Create new product for retailer based on supplier's product
+        const productData = supplierProduct.toObject();
+        delete productData._id;
+        delete productData.id;
+        delete productData.createdAt;
+        delete productData.updatedAt;
+
+        // Update ownership and status
+        productData.seller = retailerId;
+        productData.stock = item.quantity;
+        productData.soldQuantity = 0;
+        productData.approvalStatus = 'approved'; // Inherit approved status
+        productData.isActive = true;
+
+        // Add a margin to pricing (e.g., 20%)
+        productData.pricing.basePrice = Math.round(supplierProduct.pricing.finalPrice * 1.2);
+        productData.pricing.finalPrice = productData.pricing.basePrice;
+        productData.pricing.hasOffer = false;
+
+        // Reset views/ratings
+        productData.views = 0;
+        productData.rating = { average: 0, count: 0 };
+
+        // Handle variants if any
+        if (productData.variants) {
+          productData.variants.forEach(v => {
+            v.stock = v.isDefault ? item.quantity : 0;
+            v.basePrice = Math.round(v.basePrice * 1.2);
+            v.finalPrice = v.basePrice;
+          });
+        }
+
+        await Product.create(productData);
+      }
+    }
 
     await purchase.save();
 

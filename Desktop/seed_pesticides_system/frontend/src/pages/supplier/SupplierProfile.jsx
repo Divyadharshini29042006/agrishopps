@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import {
   HiUser, HiMail, HiPhone, HiLocationMarker, HiOfficeBuilding,
   HiIdentification, HiPencil, HiCheckCircle, HiLockClosed,
-  HiEye, HiEyeOff
+  HiEye, HiEyeOff, HiUpload, HiTrash, HiShoppingBag
 } from 'react-icons/hi';
 import { useAuth } from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
@@ -21,6 +21,10 @@ const SupplierProfile = () => {
     new: false,
     confirm: false
   });
+
+  const [brandLogo, setBrandLogo] = useState(null);
+  const [logoPreview, setLogoPreview] = useState(user?.businessDetails?.brandLogo?.url || '');
+  const [isUploading, setIsUploading] = useState(false);
 
   const [profileData, setProfileData] = useState({
     name: '',
@@ -53,10 +57,10 @@ const SupplierProfile = () => {
         name: user.name || '',
         email: user.email || '',
         phone: user.phone || '',
-        address: user.location?.address || '',
-        city: user.location?.city || '',
-        state: user.location?.state || '',
-        pincode: user.location?.pincode || '',
+        address: user.address || user.location?.address || '',
+        city: user.city || user.location?.city || '',
+        state: user.state || user.location?.state || '',
+        pincode: user.pincode || user.location?.pincode || '',
         businessName: user.businessDetails?.businessName || '',
         businessType: user.businessDetails?.businessType || 'sole_proprietorship',
         gstNumber: user.businessDetails?.gstNumber || '',
@@ -89,10 +93,12 @@ const SupplierProfile = () => {
       const updateData = {
         name: profileData.name,
         phone: profileData.phone,
-        address: profileData.address,
-        city: profileData.city,
-        state: profileData.state,
-        pincode: profileData.pincode,
+        location: {
+          address: profileData.address,
+          city: profileData.city,
+          state: profileData.state,
+          pincode: profileData.pincode,
+        },
         businessDetails: {
           businessName: profileData.businessName,
           businessType: profileData.businessType,
@@ -153,6 +159,78 @@ const SupplierProfile = () => {
       showError(error.response?.data?.message || 'Failed to update password');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleLogoChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        showError('Logo must be less than 5MB');
+        return;
+      }
+      if (!file.type.startsWith('image/')) {
+        showError('Please upload an image file');
+        return;
+      }
+
+      setBrandLogo(file);
+      setLogoPreview(URL.createObjectURL(file));
+      showSuccess('Logo selected. Click "Upload Logo" to save.');
+    }
+  };
+
+  const handleLogoUpload = async () => {
+    if (!brandLogo) {
+      showError('Please select a logo first');
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+      const formData = new FormData();
+      formData.append('image', brandLogo);
+
+      const response = await api.post('brands/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      // Update user profile with new brandLogo
+      await updateProfile({
+        businessDetails: {
+          ...user.businessDetails,
+          brandLogo: response.data.data.brandLogo,
+          brandLogoStatus: 'approved',
+          showOnHomepage: true
+        }
+      });
+      showSuccess('Brand logo uploaded successfully!');
+      setBrandLogo(null);
+
+    } catch (error) {
+      console.error('Logo upload error:', error);
+      showError(error.response?.data?.message || 'Failed to upload logo');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDeleteLogo = async () => {
+    if (!confirm('Are you sure you want to delete your brand logo?')) return;
+
+    try {
+      setIsUploading(true);
+      await api.delete('brands/my-logo');
+
+      await updateProfile({ businessDetails: { ...user.businessDetails, brandLogo: null } });
+      setLogoPreview('');
+      setBrandLogo(null);
+      showSuccess('Brand logo deleted successfully');
+
+    } catch (error) {
+      showError(error.response?.data?.message || 'Failed to delete logo');
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -227,8 +305,8 @@ const SupplierProfile = () => {
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 font-semibold transition-all ${activeTab === tab.id
-                        ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
-                        : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
+                      ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
+                      : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
                       }`}
                   >
                     <IconComponent className="w-5 h-5" />
@@ -390,10 +468,10 @@ const SupplierProfile = () => {
                           name: user.name || '',
                           email: user.email || '',
                           phone: user.phone || '',
-                          address: user.location?.address || '',
-                          city: user.location?.city || '',
-                          state: user.location?.state || '',
-                          pincode: user.location?.pincode || '',
+                          address: user.address || user.location?.address || '',
+                          city: user.city || user.location?.city || '',
+                          state: user.state || user.location?.state || '',
+                          pincode: user.pincode || user.location?.pincode || '',
                           businessName: user.businessDetails?.businessName || '',
                           businessType: user.businessDetails?.businessType || 'sole_proprietorship',
                           gstNumber: user.businessDetails?.gstNumber || '',
@@ -605,6 +683,105 @@ const SupplierProfile = () => {
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-50 disabled:text-gray-600 outline-none transition-all resize-none"
                     required
                   />
+                </div>
+              </div>
+
+              {/* Brand Logo Section */}
+              <div className="mt-8 border-t border-gray-100 pt-8">
+                <h4 className="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                  <HiShoppingBag className="w-5 h-5 text-blue-600" />
+                  Brand Logo
+                </h4>
+
+                <div className="grid md:grid-cols-2 gap-8">
+                  {/* Logo Preview */}
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-3">Current Logo</p>
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center bg-gray-50/50">
+                      {logoPreview ? (
+                        <div className="space-y-4">
+                          <img
+                            src={logoPreview}
+                            alt="Brand Logo"
+                            className="w-32 h-32 object-contain mx-auto rounded-lg border-2 border-blue-600 p-2 bg-white shadow-sm"
+                          />
+                          {user?.businessDetails?.brandLogo && (
+                            <button
+                              type="button"
+                              onClick={handleDeleteLogo}
+                              disabled={isUploading}
+                              className="flex items-center gap-2 mx-auto text-red-600 hover:text-red-700 disabled:opacity-50 text-sm font-medium transition-colors"
+                            >
+                              <HiTrash className="w-4 h-4" />
+                              Delete Logo
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="py-8">
+                          <HiShoppingBag className="w-16 h-16 text-gray-300 mx-auto mb-3" />
+                          <p className="text-gray-500 text-sm">No logo uploaded yet</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Upload Section */}
+                  <div>
+                    <p className="text-sm font-medium text-gray-700 mb-3">Upload New Logo</p>
+                    <div className="space-y-4">
+                      <div className="border-2 border-dashed border-blue-200 rounded-lg p-6 bg-blue-50/50 hover:bg-blue-50 transition-colors">
+                        <input
+                          type="file"
+                          id="logo-upload"
+                          accept="image/*"
+                          onChange={handleLogoChange}
+                          className="hidden"
+                          disabled={isUploading}
+                        />
+                        <label
+                          htmlFor="logo-upload"
+                          className="flex flex-col items-center cursor-pointer"
+                        >
+                          <HiUpload className="w-10 h-10 text-blue-600 mb-2" />
+                          <span className="text-sm font-semibold text-blue-600 mb-1">
+                            Click to upload logo
+                          </span>
+                          <span className="text-xs text-gray-500">PNG, JPG up to 5MB</span>
+                        </label>
+                      </div>
+
+                      {brandLogo && (
+                        <button
+                          type="button"
+                          onClick={handleLogoUpload}
+                          disabled={isUploading}
+                          className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 px-6 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2"
+                        >
+                          {isUploading ? (
+                            <>
+                              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                              Uploading...
+                            </>
+                          ) : (
+                            <>
+                              <HiCheckCircle className="w-5 h-5" />
+                              Upload Logo
+                            </>
+                          )}
+                        </button>
+                      )}
+
+                      <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-4">
+                        <p className="text-xs text-blue-700 font-bold mb-2 uppercase tracking-wider">Tips:</p>
+                        <ul className="text-xs text-blue-600 space-y-1.5 list-disc pl-4">
+                          <li>Use a square image (1:1 ratio)</li>
+                          <li>Recommended size: 500x500px</li>
+                          <li>Transparent background works best</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 

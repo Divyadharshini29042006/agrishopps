@@ -11,7 +11,7 @@ const ProductCard = ({ product }) => {
   const { addToCart } = useCart();
   const { isAuthenticated } = useAuth();
   const { showSuccess } = useToast();
-  
+
   const [showVariantModal, setShowVariantModal] = useState(false);
   const [addingVariant, setAddingVariant] = useState(null);
 
@@ -21,7 +21,7 @@ const ProductCard = ({ product }) => {
   // ✅ Calculate discount percentage
   const basePrice = product.pricing?.basePrice || 0;
   const finalPrice = product.pricing?.finalPrice || 0;
-  const discountPercentage = basePrice > finalPrice 
+  const discountPercentage = basePrice > finalPrice
     ? Math.round(((basePrice - finalPrice) / basePrice) * 100)
     : 0;
 
@@ -30,8 +30,8 @@ const ProductCard = ({ product }) => {
 
   // ✅ Get default variant/size
   const defaultVariant = product.variants?.find(v => v.isDefault) || product.variants?.[0];
-  const displaySize = defaultVariant 
-    ? `${defaultVariant.quantity} ${defaultVariant.unit}` 
+  const displaySize = defaultVariant
+    ? `${defaultVariant.quantity} ${defaultVariant.unit}`
     : product.unit || 'Standard';
 
   // ✅ Get total variants count
@@ -85,6 +85,7 @@ const ProductCard = ({ product }) => {
             src={productImage}
             alt={product.name}
             className="w-full h-full object-contain p-4 group-hover:scale-110 transition-transform duration-300"
+            loading="lazy"
             onError={(e) => {
               e.target.src = '/placeholder-product.png';
             }}
@@ -124,11 +125,10 @@ const ProductCard = ({ product }) => {
               <span className="text-gray-600">Size</span>
               <button
                 onClick={handleSizeClick}
-                className={`flex items-center gap-0.5 font-semibold ${
-                  variantsCount > 1 
-                    ? 'text-gray-900 hover:text-green-600 cursor-pointer' 
+                className={`flex items-center gap-0.5 font-semibold ${variantsCount > 1
+                    ? 'text-gray-900 hover:text-green-600 cursor-pointer'
                     : 'text-gray-900'
-                }`}
+                  }`}
               >
                 <span>{displaySize}</span>
                 {variantsCount > 1 && (
@@ -164,11 +164,11 @@ const ProductCard = ({ product }) => {
 
       {/* ✅ VARIANT MODAL - EXACTLY LIKE KISAN SHOP IMAGE 3 */}
       {showVariantModal && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 backdrop-blur-sm"
           onClick={() => setShowVariantModal(false)}
         >
-          <div 
+          <div
             className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden animate-fadeIn"
             onClick={(e) => e.stopPropagation()}
           >

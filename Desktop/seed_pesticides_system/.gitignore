@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables (sensitive - never commit!)
+.env
+**/.env
+.env.local
+.env.production
+
+# Uploads directory (user-uploaded files)
+backend/uploads/
+
+# Build outputs
+frontend/dist/
+frontend/build/
+
+# Vite cache
+frontend/.vite/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+
+# Temporary scripts (not needed in repo)
+backend/clearInquiries.js
+backend/insert_categories.js
+backend/seedChatbotData.js
+backend/viewDetailedInquiries.js
+backend/viewInquiries.js

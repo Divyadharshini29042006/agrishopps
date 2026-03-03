@@ -9,7 +9,7 @@ import api from '../../services/api';
 
 const BrowseSupplierProducts = () => {
   const { showSuccess, showError, showInfo } = useToast();
-  
+
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -20,6 +20,19 @@ const BrowseSupplierProducts = () => {
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState('');
   const [purchasing, setPurchasing] = useState(false);
+
+  // ✅ MONITOR QUANTITY FOR WHOLESALE HINT
+  useEffect(() => {
+    if (purchaseModal.show && purchaseModal.product) {
+      const threshold = purchaseModal.product.bulkOrder?.minQuantity || 100;
+      if (quantity >= threshold) {
+        showInfo(
+          `You're ordering ${quantity} ${purchaseModal.product.unit}. For better pricing on large volumes, try our Wholesale Inquiry system!`,
+          { id: 'wholesale-hint' } // Prevent multiple toasts
+        );
+      }
+    }
+  }, [quantity, purchaseModal.show, purchaseModal.product]);
 
   useEffect(() => {
     fetchCategories();
@@ -77,6 +90,12 @@ const BrowseSupplierProducts = () => {
         return;
       }
 
+      const minQty = product.bulkMinQuantity || 100;
+      if (quantity < minQty) {
+        showError(`Wholesale orders require a minimum of ${minQty} ${product.unit}`);
+        return;
+      }
+
       await api.post('/retailer/purchase-from-supplier', {
         productId: product._id,
         quantity,
@@ -85,7 +104,7 @@ const BrowseSupplierProducts = () => {
 
       showSuccess(`Purchase order created for ${quantity} ${product.unit} of ${product.name}!`);
       showInfo('The supplier will process your order soon. Check your orders page.');
-      
+
       closePurchaseModal();
       fetchSupplierProducts(); // Refresh to update stock
     } catch (error) {
@@ -128,7 +147,7 @@ const BrowseSupplierProducts = () => {
             <div className="ml-3">
               <h3 className="text-sm font-semibold text-blue-800">Wholesale Pricing</h3>
               <p className="text-sm text-blue-700 mt-1">
-                Purchase products in bulk from verified suppliers at wholesale prices. 
+                Purchase products in bulk from verified suppliers at wholesale prices.
                 These products will be added to your inventory for retail sale.
               </p>
             </div>
@@ -346,9 +365,20 @@ const BrowseSupplierProducts = () => {
                     onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg text-lg font-semibold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                   />
-                  <p className="text-xs text-gray-500 mt-2">
-                    Available: {purchaseModal.product.stock} {purchaseModal.product.unit}
+                  <p className={`text-xs mt-2 ${quantity < (purchaseModal.product.bulkMinQuantity || 100) ? 'text-red-500 font-bold' : 'text-gray-500'}`}>
+                    Minimum Wholesale: {purchaseModal.product.bulkMinQuantity || 100} {purchaseModal.product.unit} | Available: {purchaseModal.product.stock} {purchaseModal.product.unit}
                   </p>
+
+                  {/* Wholesale Hint */}
+                  {quantity >= (purchaseModal.product.bulkOrder?.minQuantity || 100) && (
+                    <div className="mt-3 bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-xs text-yellow-800 flex items-start gap-2">
+                      <HiInformationCircle className="w-5 h-5 text-yellow-600 flex-shrink-0" />
+                      <div>
+                        <p className="font-semibold mb-1">Buying in bulk?</p>
+                        <p>Consider using our <strong>Wholesale Inquiry</strong> system to negotiate better prices directly with the supplier.</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Notes */}
@@ -413,7 +443,7 @@ const BrowseSupplierProducts = () => {
                 </button>
                 <button
                   onClick={handlePurchase}
-                  disabled={purchasing || quantity > purchaseModal.product.stock}
+                  disabled={purchasing || quantity > purchaseModal.product.stock || quantity < (purchaseModal.product.bulkMinQuantity || 100)}
                   className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
                 >
                   {purchasing ? (

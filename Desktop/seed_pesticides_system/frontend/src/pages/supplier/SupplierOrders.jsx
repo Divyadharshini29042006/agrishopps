@@ -9,23 +9,38 @@ import api from '../../services/api';
 
 const SupplierOrders = () => {
   const { showError } = useToast();
-  
+
   const [orders, setOrders] = useState([]);
   const [counts, setCounts] = useState({});
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
+  // ✅ DEBOUNCED FETCH: Prevent excessive API calls during typing
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setPage(1); // Reset to page 1 on filter/search change
+      fetchOrders();
+    }, 500); // 500ms debounce delay
+
+    return () => clearTimeout(handler);
+  }, [statusFilter, searchQuery]);
+
+  // ✅ FETCH ON PAGE CHANGE
   useEffect(() => {
     fetchOrders();
+  }, [page]);
 
-    // Poll for new orders every 30 seconds
+  // ✅ POLLING: Still fetch every 30s for real-time updates
+  useEffect(() => {
     const interval = setInterval(() => {
       fetchOrders();
     }, 30000);
 
     return () => clearInterval(interval);
-  }, [statusFilter, searchQuery]);
+  }, []);
 
   const fetchOrders = async () => {
     try {
@@ -34,11 +49,14 @@ const SupplierOrders = () => {
         params: {
           status: statusFilter === 'all' ? undefined : statusFilter,
           search: searchQuery || undefined,
+          page: page,
+          limit: 10
         },
       });
-      
+
       setOrders(response.data.data || []);
       setCounts(response.data.counts || {});
+      setTotalPages(response.data.pagination?.pages || 1);
     } catch (error) {
       console.error('Error fetching orders:', error);
       showError('Failed to load orders');
@@ -134,16 +152,14 @@ const SupplierOrders = () => {
             <button
               key={stat.filter}
               onClick={() => setStatusFilter(stat.filter)}
-              className={`p-4 rounded-xl border-2 transition-all text-left ${
-                statusFilter === stat.filter
-                  ? `border-${stat.color}-600 bg-${stat.color}-50`
-                  : 'border-gray-200 bg-white hover:border-gray-300'
-              }`}
+              className={`p-4 rounded-xl border-2 transition-all text-left ${statusFilter === stat.filter
+                ? `border-${stat.color}-600 bg-${stat.color}-50`
+                : 'border-gray-200 bg-white hover:border-gray-300'
+                }`}
             >
               <p className="text-sm font-medium text-gray-600">{stat.label}</p>
-              <p className={`text-3xl font-bold mt-1 ${
-                statusFilter === stat.filter ? `text-${stat.color}-600` : 'text-gray-900'
-              }`}>
+              <p className={`text-3xl font-bold mt-1 ${statusFilter === stat.filter ? `text-${stat.color}-600` : 'text-gray-900'
+                }`}>
                 {stat.value}
               </p>
             </button>
@@ -198,7 +214,7 @@ const SupplierOrders = () => {
                 No orders yet
               </h3>
               <p className="text-gray-600 mb-6">
-                {searchQuery || statusFilter !== 'all' 
+                {searchQuery || statusFilter !== 'all'
                   ? 'Try adjusting your search or filters'
                   : 'Orders for your products will appear here once customers start purchasing.'}
               </p>
@@ -215,67 +231,48 @@ const SupplierOrders = () => {
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
+                <thead className="bg-gray-50 text-gray-500">
                   <tr>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Order
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Customer
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Date
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Items
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Amount
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                      Actions
-                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider">Order ID</th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider">Date</th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider">Customer</th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider">Items</th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider">Amount</th>
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider">Status</th>
+                    <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
                   {orders.map((order) => (
                     <tr key={order._id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4">
-                        <p className="font-semibold text-gray-900">{order.orderNumber}</p>
-                        <p className="text-xs text-gray-500">{order.orderType}</p>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="font-medium text-gray-900">#{order.orderNumber}</span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-gray-500">
+                        {new Date(order.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="font-medium text-gray-900">{order.customer?.name || 'Unknown'}</div>
+                        <div className="text-sm text-gray-500">{order.customer?.phone || ''}</div>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="font-medium text-gray-900">{order.customer?.name}</p>
-                        <p className="text-xs text-gray-500">{order.customer?.email}</p>
-                        <p className="text-xs text-blue-600 font-semibold uppercase mt-1">
-                          {order.customer?.role}
-                        </p>
+                        <div className="text-sm text-gray-900">
+                          {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
+                        </div>
+                        <div className="text-xs text-gray-500 truncate max-w-xs">
+                          {order.items.map(i => i.product?.name || i.productName).join(', ')}
+                        </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <p className="text-sm text-gray-900">
-                          {new Date(order.createdAt).toLocaleDateString()}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          {new Date(order.createdAt).toLocaleTimeString()}
-                        </p>
+                      <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">
+                        ₹{order.totalAmount?.toLocaleString()}
                       </td>
-                      <td className="px-6 py-4">
-                        <p className="text-sm text-gray-900">{order.items?.length || 0} items</p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="font-semibold text-gray-900">₹{order.totalAmount?.toFixed(2)}</p>
-                        <p className="text-xs text-gray-500">{order.paymentMethod?.toUpperCase()}</p>
-                      </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         {getStatusBadge(order.status)}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <Link
                           to={`/supplier/orders/${order._id}`}
-                          className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 font-medium text-sm"
+                          className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-900 bg-blue-50 px-3 py-1.5 rounded-lg transition-colors font-medium text-sm"
                         >
                           <HiEye className="w-4 h-4" />
                           View
@@ -286,6 +283,69 @@ const SupplierOrders = () => {
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
+                <div className="flex-1 flex justify-between sm:hidden">
+                  <button
+                    onClick={() => setPage(prev => Math.max(prev - 1, 1))}
+                    disabled={page === 1}
+                    className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}
+                    disabled={page === totalPages}
+                    className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    Next
+                  </button>
+                </div>
+                <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm text-gray-700">
+                      Showing page <span className="font-medium">{page}</span> of <span className="font-medium">{totalPages}</span>
+                    </p>
+                  </div>
+                  <div>
+                    <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                      <button
+                        onClick={() => setPage(prev => Math.max(prev - 1, 1))}
+                        disabled={page === 1}
+                        className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                      >
+                        <span className="sr-only">Previous</span>
+                        <HiRefresh className="h-5 w-5 rotate-180" />
+                      </button>
+
+                      {[...Array(totalPages)].map((_, i) => (
+                        <button
+                          key={i + 1}
+                          onClick={() => setPage(i + 1)}
+                          className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${page === i + 1
+                            ? 'z-10 bg-blue-50 border-blue-500 text-blue-600'
+                            : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                            }`}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
+
+                      <button
+                        onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}
+                        disabled={page === totalPages}
+                        className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                      >
+                        <span className="sr-only">Next</span>
+                        <HiRefresh className="h-5 w-5" />
+                      </button>
+                    </nav>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

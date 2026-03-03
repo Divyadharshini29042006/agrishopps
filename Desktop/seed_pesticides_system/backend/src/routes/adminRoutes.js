@@ -29,6 +29,7 @@ import {
   getRecentActivity,
   getSalesAnalytics
 } from '../controllers/admin/dashboardController.js';
+import { getAllOrders } from '../controllers/orderController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { authorize } from '../middleware/roleMiddleware.js';
 
@@ -45,6 +46,7 @@ router.use(authorize('admin'));
 router.get('/dashboard/stats', getDashboardStats);
 router.get('/dashboard/activity', getRecentActivity);
 router.get('/dashboard/analytics', getSalesAnalytics);
+router.get('/orders', getAllOrders);
 
 // User management routes
 router.get('/users', getAllUsers);

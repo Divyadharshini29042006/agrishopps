@@ -8,12 +8,12 @@ const productSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    
+
     description: {
       type: String,
       required: true,
     },
-    
+
     category: {
       main: {
         type: mongoose.Schema.Types.ObjectId,
@@ -33,7 +33,7 @@ const productSchema = new mongoose.Schema(
         ref: "ProductVariety",
       }
     },
-    
+
     newVarietySuggestion: {
       name: String,
       description: String,
@@ -48,27 +48,31 @@ const productSchema = new mongoose.Schema(
       }
     },
     bulkOrder: {
-  enabled: {
-    type: Boolean,
-    default: true,  // Enable bulk orders by default
-  },
-  minQuantity: {
-    type: Number,
-    default: 100,  // Minimum quantity to trigger bulk order (100 units)
-  },
-  bulkDiscount: {
-    type: Number,
-    default: 10,  // 10% discount for bulk orders
-    min: 0,
-    max: 100,
-  },
-},
+      enabled: {
+        type: Boolean,
+        default: true,  // Enable bulk orders by default
+      },
+      minQuantity: {
+        type: Number,
+        default: 100,  // Minimum quantity to trigger bulk order (100 units)
+      },
+      bulkDiscount: {
+        type: Number,
+        default: 10,  // 10% discount for bulk orders
+        min: 0,
+        max: 100,
+      },
+    },
+    bulkMinQuantity: {
+      type: Number,
+      default: 100, // Default to 100 units for wholesale
+    },
     seller: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
     },
-    
+
     // ✅ PRICING (Base pricing for default variant)
     pricing: {
       basePrice: {
@@ -76,43 +80,43 @@ const productSchema = new mongoose.Schema(
         required: true,
         min: 0,
       },
-      
+
       hasOffer: {
         type: Boolean,
         default: false,
       },
-      
+
       offerType: {
         type: String,
         enum: ['percentage', 'fixed', 'none'],
         default: 'none',
       },
-      
+
       offerValue: {
         type: Number,
         min: 0,
         default: 0,
       },
-      
+
       offerStartDate: {
         type: Date,
       },
-      
+
       offerEndDate: {
         type: Date,
       },
-      
+
       finalPrice: {
         type: Number,
         required: true,
       },
-      
+
       discount: {
         type: Number,
         default: 0,
       }
     },
-    
+
     // ✅ NEW: VARIANTS ARRAY (For different sizes with different prices)
     variants: [{
       size: {
@@ -159,7 +163,7 @@ const productSchema = new mongoose.Schema(
         default: false,
       }
     }],
-    
+
     // ✅ DEFAULT UNIT (Fallback if no variants)
     unit: {
       type: String,
@@ -167,7 +171,7 @@ const productSchema = new mongoose.Schema(
       enum: ["kg", "gm", "gram", "liter", "ml", "piece", "packet", "bottle", "bag", "quintal", "ton"],
       default: "piece",
     },
-    
+
     // ✅ TOTAL STOCK (Sum of all variant stocks)
     stock: {
       type: Number,
@@ -175,12 +179,12 @@ const productSchema = new mongoose.Schema(
       min: 0,
       default: 0,
     },
-    
+
     lowStockThreshold: {
       type: Number,
       default: 10,
     },
-    
+
     images: [{
       url: {
         type: String,
@@ -193,35 +197,35 @@ const productSchema = new mongoose.Schema(
         default: Date.now,
       }
     }],
-    
+
     hasExpiry: {
       type: Boolean,
       default: false,
     },
-    
+
     expiryDate: {
       type: Date,
     },
-    
+
     seasons: [{
       type: String,
       enum: ["spring", "summer", "monsoon", "autumn", "winter", "all_season"],
     }],
-    
+
     suitableFor: [{
       type: String,
     }],
-    
+
     targetPests: [{
       type: String,
     }],
-    
+
     usageType: {
       type: String,
       enum: ["farming", "gardening", "both"],
       required: true,
     },
-    
+
     pesticideDetails: {
       pesticideType: {
         type: String,
@@ -254,7 +258,7 @@ const productSchema = new mongoose.Schema(
       protectiveEquipment: [String],
       precautions: [String],
     },
-    
+
     fertilizerDetails: {
       fertilizerType: {
         type: String,
@@ -270,7 +274,7 @@ const productSchema = new mongoose.Schema(
       applicationMethod: String,
       dosageRecommendation: String,
     },
-    
+
     seedDetails: {
       seedType: {
         type: String,
@@ -284,7 +288,7 @@ const productSchema = new mongoose.Schema(
       harvestTime: String,
       hybrid: Boolean,
     },
-    
+
     safetyInstructions: {
       dosage: String,
       applicationMethod: String,
@@ -296,48 +300,48 @@ const productSchema = new mongoose.Schema(
       },
       waitingPeriod: String,
     },
-    
+
     brand: String,
     manufacturer: String,
     composition: String,
-    
+
     organicCertified: {
       type: Boolean,
       default: false,
     },
-    
+
     certifications: [String],
-    
+
     approvalStatus: {
       type: String,
       enum: ["pending", "approved", "rejected"],
       default: "pending",
     },
-    
+
     approvalNotes: {
       productApproval: String,
       varietyApproval: String,
     },
-    
+
     approvedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
     },
-    
+
     approvedAt: Date,
-    
+
     rejectionReason: String,
-    
+
     views: {
       type: Number,
       default: 0,
     },
-    
+
     soldQuantity: {
       type: Number,
       default: 0,
     },
-    
+
     rating: {
       average: {
         type: Number,
@@ -350,18 +354,18 @@ const productSchema = new mongoose.Schema(
         default: 0,
       },
     },
-    
+
     isActive: {
       type: Boolean,
       default: true,
     },
-    
+
     isFeatured: {
       type: Boolean,
       default: false,
     },
   },
-  { 
+  {
     timestamps: true,
     toJSON: { virtuals: true },
     toObject: { virtuals: true },
@@ -369,14 +373,14 @@ const productSchema = new mongoose.Schema(
 );
 
 // ✅ Pre-save hook: Calculate final price and update variant prices
-productSchema.pre('save', async function() {
+productSchema.pre('save', async function () {
   const pricing = this.pricing;
 
   // Calculate main pricing
   if (pricing.hasOffer && pricing.offerType !== 'none') {
     const now = new Date();
     const offerActive = (!pricing.offerStartDate || now >= pricing.offerStartDate) &&
-                       (!pricing.offerEndDate || now <= pricing.offerEndDate);
+      (!pricing.offerEndDate || now <= pricing.offerEndDate);
 
     if (offerActive) {
       if (pricing.offerType === 'percentage') {
@@ -387,10 +391,10 @@ productSchema.pre('save', async function() {
         pricing.finalPrice = Math.max(0, pricing.basePrice - pricing.offerValue);
         pricing.discount = pricing.offerValue;
       }
-  } else {
-    this.pricing.finalPrice = this.pricing.basePrice;
-    this.pricing.discount = 0;
-  }
+    } else {
+      this.pricing.finalPrice = this.pricing.basePrice;
+      this.pricing.discount = 0;
+    }
   } else {
     pricing.finalPrice = pricing.basePrice;
     pricing.discount = 0;
@@ -413,21 +417,23 @@ productSchema.pre('save', async function() {
 // Indexes
 productSchema.index({ seller: 1, approvalStatus: 1 });
 productSchema.index({ 'category.main': 1, approvalStatus: 1, isActive: 1 });
+productSchema.index({ 'category.sub': 1, approvalStatus: 1, isActive: 1 });
+productSchema.index({ 'category.type': 1, approvalStatus: 1, isActive: 1 });
 productSchema.index({ 'category.type': 1, 'category.variety': 1, approvalStatus: 1 });
 productSchema.index({ 'newVarietySuggestion.status': 1 });
 productSchema.index({ name: "text", description: "text" });
 
 // Virtuals
-productSchema.virtual("isExpired").get(function() {
+productSchema.virtual("isExpired").get(function () {
   if (!this.hasExpiry || !this.expiryDate) return false;
   return new Date() > this.expiryDate;
 });
 
-productSchema.virtual("isLowStock").get(function() {
+productSchema.virtual("isLowStock").get(function () {
   return this.stock <= this.lowStockThreshold;
 });
 
-productSchema.virtual("isOfferActive").get(function() {
+productSchema.virtual("isOfferActive").get(function () {
   if (!this.pricing.hasOffer) return false;
   const now = new Date();
   const startValid = !this.pricing.offerStartDate || now >= this.pricing.offerStartDate;
@@ -435,30 +441,30 @@ productSchema.virtual("isOfferActive").get(function() {
   return startValid && endValid;
 });
 
-productSchema.virtual("hasPendingVariety").get(function() {
+productSchema.virtual("hasPendingVariety").get(function () {
   return this.newVarietySuggestion?.status === 'pending';
 });
 
 // Methods
-productSchema.methods.updateStock = async function(quantity) {
+productSchema.methods.updateStock = async function (quantity) {
   this.stock += quantity;
   if (this.stock < 0) this.stock = 0;
   await this.save();
 };
 
-productSchema.methods.incrementViews = async function() {
+productSchema.methods.incrementViews = async function () {
   this.views += 1;
   await this.save();
 };
 
 // ✅ NEW: Get default variant
-productSchema.methods.getDefaultVariant = function() {
+productSchema.methods.getDefaultVariant = function () {
   if (!this.variants || this.variants.length === 0) return null;
-  
+
   // Return the variant marked as default
   const defaultVariant = this.variants.find(v => v.isDefault);
   if (defaultVariant) return defaultVariant;
-  
+
   // Otherwise return first variant
   return this.variants[0];
 };

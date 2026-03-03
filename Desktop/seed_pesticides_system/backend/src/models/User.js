@@ -75,7 +75,7 @@ const userSchema = new mongoose.Schema(
       yearsInBusiness: Number,
       licenseNumber: String,
       licenseDocument: String,
-      
+
       // ✅ NEW: Brand Logo Fields
       brandLogo: {
         url: String,           // Image URL (local or Cloudinary)
@@ -89,7 +89,7 @@ const userSchema = new mongoose.Schema(
         default: 'none'
       },
       brandLogoRejectionReason: String,
-      
+
       // Homepage display settings
       showOnHomepage: {
         type: Boolean,
@@ -218,7 +218,6 @@ userSchema.methods.getPublicProfile = function () {
 /**
  * INDEXES
  */
-userSchema.index({ email: 1 });
 userSchema.index({ role: 1, isApproved: 1, isActive: 1 });
 userSchema.index({ createdAt: -1 });
 userSchema.index({ 'businessDetails.showOnHomepage': 1, 'businessDetails.displayOrder': -1 });
@@ -226,11 +225,11 @@ userSchema.index({ 'businessDetails.showOnHomepage': 1, 'businessDetails.display
 /**
  * VIRTUAL FIELDS
  */
-userSchema.virtual('fullName').get(function() {
+userSchema.virtual('fullName').get(function () {
   return this.name;
 });
 
-userSchema.virtual('isSeller').get(function() {
+userSchema.virtual('isSeller').get(function () {
   return this.role === 'retailer' || this.role === 'supplier';
 });
 

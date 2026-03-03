@@ -1,10 +1,10 @@
 // frontend/src/components/Navbar.jsx - FIXED: Clean mega menu like KisanShop
-import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   HiShoppingCart, HiUser, HiMenu, HiX, HiSearch, HiLogout,
   HiUserCircle, HiShoppingBag, HiGlobeAlt, HiChevronDown,
-  HiCube, HiClipboardList, HiOfficeBuilding, HiViewGrid
+  HiCube, HiClipboardList, HiOfficeBuilding, HiViewGrid, HiDocumentText
 } from 'react-icons/hi';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
@@ -13,6 +13,7 @@ import api from '../services/api';
 import TranslatedText from './TranslatedText';
 
 const Navbar = () => {
+  const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
@@ -52,10 +53,10 @@ const Navbar = () => {
   };
 
   // ✅ BUILD CLEAN MEGA MENU DATA (LIMIT ITEMS LIKE KISANSHOP)
-  const buildMegaMenuData = () => {
+  const megaMenuData = useMemo(() => {
     if (!categoryTree || categoryTree.length === 0) return {};
 
-    const megaMenuData = {};
+    const data = {};
 
     categoryTree.forEach(mainCategory => {
       const menuKey = mainCategory.categoryType;
@@ -65,7 +66,7 @@ const Navbar = () => {
       // ✅ LIMIT TO 3 COLUMNS MAX
       const limitedColumns = mainCategory.children.slice(0, 3);
 
-      megaMenuData[menuKey] = {
+      data[menuKey] = {
         title: mainCategory.name,
         columns: limitedColumns.map(subCategory => {
           // ✅ LIMIT ITEMS TO 8 PER COLUMN
@@ -89,13 +90,11 @@ const Navbar = () => {
       };
     });
 
-    return megaMenuData;
-  };
-
-  const megaMenuData = buildMegaMenuData();
+    return data;
+  }, [categoryTree]);
 
   // ✅ DYNAMIC MAIN CATEGORIES FOR NAVBAR
-  const getMainCategories = () => {
+  const mainCategories = useMemo(() => {
     if (!categoryTree) return [];
 
     return categoryTree
@@ -107,9 +106,7 @@ const Navbar = () => {
         hasDropdown: cat.children && cat.children.length > 0,
         path: `/products?category=${cat.slug}`
       }));
-  };
-
-  const mainCategories = getMainCategories();
+  }, [categoryTree]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -405,6 +402,14 @@ const Navbar = () => {
                             <HiShoppingCart className="w-4 h-4 text-gray-600" />
                             <span className="text-sm text-gray-700">My Orders</span>
                           </Link>
+                          <Link
+                            to="/wholesale-inquiries"
+                            onClick={() => setShowUserMenu(false)}
+                            className="flex items-center gap-3 px-4 py-2 hover:bg-gray-50 transition-colors"
+                          >
+                            <HiDocumentText className="w-4 h-4 text-gray-600" />
+                            <span className="text-sm text-gray-700">Wholesale Inquiries</span>
+                          </Link>
                           <hr className="my-1" />
                           <button
                             onClick={handleLogout}
@@ -549,11 +554,15 @@ const Navbar = () => {
             <div className="hidden md:flex items-center gap-6 py-3">
               {adminNavItems.map((item, index) => {
                 const IconComponent = item.icon;
+                const isActive = location.pathname === item.path;
                 return (
                   <Link
                     key={index}
                     to={item.path}
-                    className="flex items-center gap-2 text-gray-700 hover:text-red-600 font-medium text-sm transition-colors"
+                    className={`flex items-center gap-2 font-medium text-sm transition-colors border-b-2 py-1 ${isActive
+                        ? 'text-red-600 border-red-600'
+                        : 'text-gray-700 border-transparent hover:text-red-600'
+                      }`}
                   >
                     <IconComponent className="w-4 h-4" />
                     <span>{item.name}</span>
@@ -572,11 +581,15 @@ const Navbar = () => {
             <div className="hidden md:flex items-center gap-6 py-3">
               {supplierNavItems.map((item, index) => {
                 const IconComponent = item.icon;
+                const isActive = location.pathname === item.path;
                 return (
                   <Link
                     key={index}
                     to={item.path}
-                    className="flex items-center gap-2 text-gray-700 hover:text-blue-600 font-medium text-sm transition-colors"
+                    className={`flex items-center gap-2 font-medium text-sm transition-colors border-b-2 py-1 ${isActive
+                        ? 'text-blue-600 border-blue-600'
+                        : 'text-gray-700 border-transparent hover:text-blue-600'
+                      }`}
                   >
                     <IconComponent className="w-4 h-4" />
                     <span>{item.name}</span>
@@ -595,11 +608,15 @@ const Navbar = () => {
             <div className="hidden md:flex items-center gap-6 py-3">
               {retailerNavItems.map((item, index) => {
                 const IconComponent = item.icon;
+                const isActive = location.pathname === item.path;
                 return (
                   <Link
                     key={index}
                     to={item.path}
-                    className="flex items-center gap-2 text-gray-700 hover:text-purple-600 font-medium text-sm transition-colors"
+                    className={`flex items-center gap-2 font-medium text-sm transition-colors border-b-2 py-1 ${isActive
+                        ? 'text-purple-600 border-purple-600'
+                        : 'text-gray-700 border-transparent hover:text-purple-600'
+                      }`}
                   >
                     <IconComponent className="w-4 h-4" />
                     <span>{item.name}</span>
@@ -749,6 +766,32 @@ const Navbar = () => {
                     </Link>
                   ))}
                 </div>
+
+                {isAuthenticated && isCustomer && (
+                  <>
+                    <Link
+                      to="/profile"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block py-2 text-gray-700 hover:text-green-600 hover:bg-green-50 px-3 rounded transition-colors text-sm"
+                    >
+                      {t('nav.profile')}
+                    </Link>
+                    <Link
+                      to="/orders"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block py-2 text-gray-700 hover:text-green-600 hover:bg-green-50 px-3 rounded transition-colors text-sm"
+                    >
+                      My Orders
+                    </Link>
+                    <Link
+                      to="/wholesale-inquiries"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="block py-2 text-gray-700 hover:text-green-600 hover:bg-green-50 px-3 rounded transition-colors text-sm"
+                    >
+                      Wholesale Inquiries
+                    </Link>
+                  </>
+                )}
 
                 {!isAuthenticated && (
                   <Link
